@@ -1,4 +1,5 @@
 import { convertIIIFAnnoToMaeData } from './IIIFUtils';
+import { annotationTitle } from './DeleteAnnotationDialog';
 
 /**
  * Draft annotations: suggestions waiting for review (e.g. written by an
@@ -30,6 +31,20 @@ export function withoutDraftMarker(annotation, marker) {
   const copy = { ...annotation };
   delete copy[marker.property];
   return copy;
+}
+
+/**
+ * A short plain-text excerpt naming the annotation (its title, else its first comment),
+ * used in the labels of the draft buttons.
+ */
+export function draftExcerpt(annotation, language, maxLength = 40) {
+  const bodies = Array.isArray(annotation?.body) ? annotation.body : [annotation?.body];
+  const comment = bodies.find((item) => item?.type === 'TextualBody' && item.value
+    && item.purpose !== 'tagging');
+  const html = annotationTitle(annotation, language) ?? comment?.value ?? '';
+  const text = new DOMParser().parseFromString(String(html), 'text/html')
+    .body.textContent.replace(/\s+/g, ' ').trim();
+  return text.length > maxLength ? `${text.slice(0, maxLength - 1).trimEnd()}…` : text;
 }
 
 /** Model and batch shown in the editor banner. */

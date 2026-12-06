@@ -1,18 +1,29 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
-import { Button, Chip, Stack } from '@mui/material';
+import {
+  Button, Chip, IconButton, Stack, Tooltip,
+} from '@mui/material';
+import CheckIcon from '@mui/icons-material/Check';
+import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
-import { acceptDraft } from './draftUtils';
+import { acceptDraft, draftExcerpt } from './draftUtils';
 
-/** Badge and Accept / Reject buttons shown under a draft in the annotation list. */
+/**
+ * Badge and Accept / Reject icon buttons shown at the bottom of a draft, inside its
+ * list item. The labels name the annotation, so screen readers know which one they act on.
+ */
 export function DraftItemActions({
-  annotation, canvasId, marker, receiveAnnotation, storageAdapter,
+  annotation, canvasId, language = undefined, marker, receiveAnnotation, storageAdapter,
 }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const excerpt = draftExcerpt(annotation, language);
+  /** Tooltip text, plus the annotation excerpt for screen readers. */
+  const label = (key, tooltipKey) => (excerpt ? t(key, { text: excerpt }) : t(tooltipKey));
 
   /** Runs an adapter call and pushes the returned page to Mirador. */
   const run = (action) => async (event) => {
+    // The list item selects the annotation on click: the buttons must not.
     event.stopPropagation();
     setBusy(true);
     const adapter = storageAdapter(canvasId);
@@ -29,29 +40,38 @@ export function DraftItemActions({
   return (
     <Stack
       direction="row"
-      spacing={1}
-      sx={{
-        alignItems: 'center', justifyContent: 'flex-end', pb: 1, pr: 1,
-      }}
+      spacing={0.5}
+      sx={{ alignItems: 'center', mt: 0.5 }}
       data-testid="draft-actions"
     >
       <Chip size="small" color="warning" variant="outlined" label={t('draft_badge')} />
-      <Button
-        size="small"
-        color="inherit"
-        disabled={busy}
-        onClick={run((adapter) => adapter.delete(annotation.id))}
-      >
-        {t('reject')}
-      </Button>
-      <Button
-        size="small"
-        variant="contained"
-        disabled={busy}
-        onClick={run((adapter) => acceptDraft(adapter, annotation, marker))}
-      >
-        {t('accept')}
-      </Button>
+      <span style={{ flexGrow: 1 }} />
+      <Tooltip title={t('draft_accept_tooltip')}>
+        <span>
+          <IconButton
+            size="small"
+            color="success"
+            disabled={busy}
+            aria-label={label('draft_accept_label', 'draft_accept_tooltip')}
+            onClick={run((adapter) => acceptDraft(adapter, annotation, marker))}
+          >
+            <CheckIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
+      <Tooltip title={t('draft_reject_tooltip')}>
+        <span>
+          <IconButton
+            size="small"
+            color="error"
+            disabled={busy}
+            aria-label={label('draft_reject_label', 'draft_reject_tooltip')}
+            onClick={run((adapter) => adapter.delete(annotation.id))}
+          >
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </span>
+      </Tooltip>
     </Stack>
   );
 }
@@ -59,6 +79,8 @@ export function DraftItemActions({
 DraftItemActions.propTypes = {
   annotation: PropTypes.shape({ id: PropTypes.string }).isRequired,
   canvasId: PropTypes.string.isRequired,
+  // eslint-disable-next-line react/require-default-props -- defaulted in the signature
+  language: PropTypes.string,
   marker: PropTypes.shape({ property: PropTypes.string }).isRequired,
   receiveAnnotation: PropTypes.func.isRequired,
   storageAdapter: PropTypes.func.isRequired,
