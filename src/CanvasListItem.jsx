@@ -9,7 +9,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import flatten from 'lodash/flatten';
 import { Tooltip } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { alpha, useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import InfoIcon from '@mui/icons-material/Info';
 import AnnotationActionsContext from './AnnotationActionsContext';
@@ -18,6 +18,19 @@ import WhoAndWhenFormSection, { TOOLTIP_MODE } from './annotationForm/WhoAndWhen
 import HotkeyTooltip from "./hotkeys/HotkeyTooltip";
 import { getDraftMarker, isDraft } from './draftUtils';
 import { DraftItemActions } from './DraftActions';
+
+/**
+ * A draft's list item: a left border and a light tint in the draft color, drawn over the
+ * hover / selected background, so the item and its Accept / Reject read as one block.
+ */
+const draftItemStyle = (theme, style) => {
+  const tint = alpha(theme.palette.warning.main, 0.08);
+  return {
+    ...style,
+    backgroundImage: `linear-gradient(${tint}, ${tint})`,
+    borderLeft: `4px solid ${theme.palette.warning.main}`,
+  };
+};
 
 // TODO missing TRAD
 const CanvasListItem = forwardRef((props, ref) => {
@@ -125,6 +138,19 @@ const CanvasListItem = forwardRef((props, ref) => {
   // TODO perhaps M4 regression with props
   const { t } = useTranslation();
 
+  // Drafts get their badge and Accept / Reject inside their own list item.
+  const draftActions = draft && annotationCanvasId
+    && context.config?.annotation?.readonly !== true && (
+    <DraftItemActions
+      annotation={annotationData}
+      canvasId={annotationCanvasId}
+      language={context.config?.language}
+      marker={draftMarker}
+      receiveAnnotation={context.receiveAnnotation}
+      storageAdapter={context.storageAdapter}
+    />
+  );
+
   return (
     <div
       onMouseEnter={() => setIsHovering(true)}
@@ -225,19 +251,16 @@ const CanvasListItem = forwardRef((props, ref) => {
         open={isConfirmingDelete}
         title={annotationTitle(annotationData, context.config?.language)}
       />
-      {/* eslint-disable-next-line react/jsx-props-no-spreading */}
-      <li {...props}>
-        {props.children}
+      {/* eslint-disable-next-line react/jsx-props-no-spreading, react/prop-types */}
+      <li {...props} style={draftActions ? draftItemStyle(theme, props.style) : props.style}>
+        {draftActions ? (
+          // The list item is a row: stack the text and the draft actions so they read as one.
+          <div style={{ minWidth: 0, width: '100%' }}>
+            {props.children}
+            {draftActions}
+          </div>
+        ) : props.children}
       </li>
-      {draft && annotationCanvasId && context.config?.annotation?.readonly !== true && (
-        <DraftItemActions
-          annotation={annotationData}
-          canvasId={annotationCanvasId}
-          marker={draftMarker}
-          receiveAnnotation={context.receiveAnnotation}
-          storageAdapter={context.storageAdapter}
-        />
-      )}
     </div>
   );
 });

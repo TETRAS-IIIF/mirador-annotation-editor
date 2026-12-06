@@ -6,6 +6,7 @@ import { DraftsFooter } from '../src/DraftActions';
 import {
   acceptAllDrafts,
   acceptDraft,
+  draftExcerpt,
   draftProvenance,
   draftsOnCanvases,
   getDraftMarker,
@@ -14,7 +15,11 @@ import {
   rejectAllDrafts,
   withoutDraftMarker,
 } from '../src/draftUtils';
-import { render, screen, waitFor } from './test-utils';
+import { en } from '../src/locales/locales_en';
+import { i18n } from '../setupTest';
+import {
+  render, screen, waitFor, within,
+} from './test-utils';
 
 const marker = {
   batchProperty: 'x:batch',
@@ -75,6 +80,20 @@ describe('draft utilities', () => {
     expect(draft.maeData).toBeUndefined();
     const notDraft = { id: 'x' };
     expect(prepareDraftForEditing(notDraft, marker)).toBe(notDraft);
+  });
+
+  it('names the annotation with a short plain-text excerpt', () => {
+    expect(draftExcerpt(draft)).toBe('anno domini');
+    expect(draftExcerpt({
+      body: [
+        { purpose: 'identifying', type: 'TextualBody', value: 'Title' },
+        { purpose: 'describing', type: 'TextualBody', value: '<p>text</p>' },
+      ],
+    })).toBe('Title');
+    expect(draftExcerpt({ body: { type: 'TextualBody', value: `<p>${'word '.repeat(20)}</p>` } }))
+      .toBe(`${'word '.repeat(8).trim()}…`);
+    expect(draftExcerpt({ body: [{ purpose: 'tagging', type: 'TextualBody', value: 'tag' }] }))
+      .toBe('');
   });
 
   it('lists the drafts of visible canvases', () => {
@@ -144,8 +163,47 @@ describe('draft actions in the annotation list', () => {
   it('shows a badge and Accept / Reject on drafts, without hovering', () => {
     renderItem();
     expect(screen.getByTestId('draft-actions')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^accept$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^reject$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'draft_accept_label' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'draft_reject_label' })).toBeInTheDocument();
+  });
+
+  it('puts the actions inside the draft\'s own list item, after its content', () => {
+    renderItem();
+    const item = screen.getByText('HelloWorld').closest('li');
+    const actions = within(item).getByTestId('draft-actions');
+    const position = screen.getByText('HelloWorld').compareDocumentPosition(actions);
+    // eslint-disable-next-line no-bitwise
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(item.style.borderLeft).toMatch(/solid/);
+  });
+
+  it('leaves published annotations unstyled', () => {
+    renderItem({ ...draft, 'x:status': 'published' });
+    const item = screen.getByText('HelloWorld').closest('li');
+    expect(item.style.borderLeft).toBe('');
+  });
+
+  it('does not select the annotation when a draft button is clicked', async () => {
+    const onClick = vi.fn();
+    adapter = undefined;
+    render(
+      <AnnotationActionsContext.Provider
+        value={{
+          annotationsOnCanvases: { 'canv/1': { p: { json: { items: [draft] } } } },
+          canvases: [{ id: 'canv/1' }],
+          config: { annotation: {}, annotations: { draftMarker: marker } },
+          receiveAnnotation,
+          storageAdapter: () => ({ annotationPageId: 'p', delete: vi.fn(async () => 'page') }),
+        }}
+      >
+        <CanvasListItem annotationid="anno/1" onClick={onClick}>
+          <div>HelloWorld</div>
+        </CanvasListItem>
+      </AnnotationActionsContext.Provider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'draft_reject_label' }));
+    await waitFor(() => expect(receiveAnnotation).toHaveBeenCalled());
+    expect(onClick).not.toHaveBeenCalled();
   });
 
   it('shows nothing for published annotations or without a marker', () => {
@@ -160,7 +218,7 @@ describe('draft actions in the annotation list', () => {
 
   it('accepts through the adapter and refreshes the canvas page', async () => {
     renderItem();
-    await userEvent.click(screen.getByRole('button', { name: /^accept$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'draft_accept_label' }));
     await waitFor(() => expect(receiveAnnotation)
       .toHaveBeenCalledWith('canv/1', 'canv/1/annotationPage', 'pageAfterAccept'));
     expect(adapter.accept).toHaveBeenCalledWith('anno/1');
@@ -168,10 +226,52 @@ describe('draft actions in the annotation list', () => {
 
   it('rejects by deleting the draft', async () => {
     renderItem();
-    await userEvent.click(screen.getByRole('button', { name: /^reject$/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'draft_reject_label' }));
     await waitFor(() => expect(receiveAnnotation)
       .toHaveBeenCalledWith('canv/1', 'canv/1/annotationPage', 'pageAfterDelete'));
     expect(adapter.delete).toHaveBeenCalledWith('anno/1');
+  });
+
+  describe('with English strings', () => {
+    beforeAll(() => i18n.addResourceBundle('en', 'translation', en, true, true));
+    afterAll(() => i18n.removeResourceBundle('en', 'translation'));
+
+    it('labels each button with its own annotation and acts on that one', async () => {
+      const second = {
+        ...draft,
+        body: [{ purpose: 'describing', type: 'TextualBody', value: '<p>second draft</p>' }],
+        id: 'anno/2',
+      };
+      adapter = {
+        accept: vi.fn(async () => 'pageAfterAccept'),
+        annotationPageId: 'canv/1/annotationPage',
+        delete: vi.fn(async () => 'pageAfterDelete'),
+      };
+      const context = {
+        annotationsOnCanvases: { 'canv/1': { p: { json: { items: [draft, second] } } } },
+        canvases: [{ id: 'canv/1' }],
+        config: { annotation: {}, annotations: { draftMarker: marker } },
+        receiveAnnotation,
+        storageAdapter: () => adapter,
+      };
+      render(
+        <AnnotationActionsContext.Provider value={context}>
+          <CanvasListItem annotationid="anno/1"><div>first</div></CanvasListItem>
+          <CanvasListItem annotationid="anno/2"><div>second</div></CanvasListItem>
+        </AnnotationActionsContext.Provider>,
+      );
+      expect(screen.getByRole('button', { name: 'Accept (publish): anno domini' }))
+        .toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Reject (delete): anno domini' }))
+        .toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Accept (publish): second draft' }));
+      await waitFor(() => expect(adapter.accept).toHaveBeenCalledWith('anno/2'));
+      await userEvent.click(screen.getByRole('button', { name: 'Reject (delete): anno domini' }));
+      await waitFor(() => expect(adapter.delete).toHaveBeenCalledWith('anno/1'));
+      expect(adapter.accept).toHaveBeenCalledTimes(1);
+      expect(adapter.delete).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('lets drafts be edited from the hover toolbar', async () => {
