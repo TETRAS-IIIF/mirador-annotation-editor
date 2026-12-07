@@ -54,15 +54,15 @@ function deleteSelectedShape({
     // If last shape is removed, TargetSpatialInput will dispatch MAE_ANNOTATION_EMPTY_EVENT
     // and AnnotationForm will be empty
     document.dispatchEvent(new CustomEvent(MAE_DELETE_SHAPE_EVENT));
-    return;
+    return true;
   }
 
   // No companion window, delete the whole annotation
   const annotationId = getSelectedAnnotationId(state, { windowId });
-  if (!annotationId) return;
+  if (!annotationId) return false;
 
   const storageAdapter = config?.annotation?.adapter;
-  if (!storageAdapter) return;
+  if (!storageAdapter) return false;
 
   confirmDelete(findAnnotation(state, windowId, annotationId), () => {
     const canvases = getVisibleCanvases(state, { windowId });
@@ -75,24 +75,27 @@ function deleteSelectedShape({
 
     dispatch(deselectAnnotation(windowId));
   });
+  return true;
 }
 
 /** Save the current annotation */
 function saveSelectedAnnotation({ state, windowId }) {
   const companionWindows = getAnnotationCompanionWindows(state, windowId);
-  if (companionWindows.length === 0) return;
+  if (companionWindows.length === 0) return false;
 
   // dispatch MAE_SAVE_EVENT so AnnotationFormFooter can handle annotation saving
   document.dispatchEvent(new CustomEvent(MAE_SAVE_EVENT));
+  return true;
 }
 
 /** Create a new annotation by opening companion window */
 function createAnnotation({ state, dispatch, windowId }) {
   const companionWindows = getAnnotationCompanionWindows(state, windowId);
   // Only create if no annotation companion window is already open
-  if (companionWindows.length > 0) return;
+  if (companionWindows.length > 0) return false;
 
   dispatch(addCompanionWindow(windowId, { content: 'annotationCreation', position: 'right' }));
+  return true;
 }
 
 /** Hotkey handler that picks a drawing tool in the open annotation editor */
@@ -152,10 +155,12 @@ function escapeAction({ state, dispatch, windowId }) {
 
   if (annotationId) {
     dispatch(deselectAnnotation(windowId));
-    return;
+    return true;
   }
 
+  if (getAnnotationCompanionWindows(state, windowId).length === 0) return false;
   closeAnnotationCompanionWindows(state, dispatch, windowId);
+  return true;
 }
 
 /**
@@ -169,7 +174,8 @@ function escapeAction({ state, dispatch, windowId }) {
  *                         KeyboardEvent.key value (letters in any case), optionally
  *                         prefixed with "Ctrl+" (Ctrl or Cmd) and "Shift+"
  *   description:          Human-readable description
- *   handler:     (ctx) => void | false   (false: not handled, the key keeps its default)
+ *   handler:     (ctx) => boolean   (false: not used, the key keeps its default action,
+ *                         in the browser and in OpenSeadragon)
  *       ctx.state         current Redux state
  *       ctx.dispatch      Redux dispatch
  *       ctx.windowId      focused window ID
