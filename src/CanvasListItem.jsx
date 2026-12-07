@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import InfoIcon from '@mui/icons-material/Info';
 import AnnotationActionsContext from './AnnotationActionsContext';
 import DeleteAnnotationDialog, { annotationTitle } from './DeleteAnnotationDialog';
+import creatorName from './creatorName';
 import WhoAndWhenFormSection, { TOOLTIP_MODE } from './annotationForm/WhoAndWhenFormSection';
 import HotkeyTooltip from "./hotkeys/HotkeyTooltip";
 import { getDraftMarker, isDraft } from './draftUtils';
@@ -200,7 +201,7 @@ const CanvasListItem = forwardRef((props, ref) => {
             </Tooltip>
             )}
 
-            {!!annotationData?.creator && (
+            {!!creatorName(annotationData?.creator) && (
             <Tooltip
               title={(
                 <WhoAndWhenFormSection
