@@ -11,6 +11,7 @@ Entries types:
 
 ## [Unreleased]
 
+- FIXED : The drafts footer ("N drafts, Reject all, Accept all") no longer covers the annotation list: it sits under the list, sticky at the bottom of the companion window with an opaque background. In a narrow window its text and buttons no longer wrap word by word (the buttons move to a second line together), and in book view it is shown once, under the last canvas
 - CHANGED : Draft actions in the annotation list sit inside the draft's own item, after its text: the item gets a left border and a light tint in the draft color, and Accept / Reject are check / cross icon buttons (tooltips "Accept (publish)" / "Reject (delete)", labels naming the annotation). They used to be a bar outside the item, below its divider, which read as belonging to the next annotation
 - ADDED : The demo marks annotations with `"x-status": "draft"` as drafts
 - FIXED : MUI 9: layout props (`alignItems`, `justifyContent`, `padding`) moved into `sx` in the draft actions, the annotation form header and footer, and the unsupported-media panel; they were reaching the DOM

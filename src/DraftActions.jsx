@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Button, Chip, IconButton, Stack, Tooltip,
+  Button, Chip, IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
@@ -129,7 +129,9 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
       }}
       data-testid="drafts-footer"
     >
-      <span style={{ ...noWrap, flexGrow: 1 }}>{t('drafts_count', { count })}</span>
+      <Typography component="span" variant="body2" sx={{ ...noWrap, flexGrow: 1 }}>
+        {t('drafts_count', { count })}
+      </Typography>
       <Stack direction="row" spacing={1} sx={{ ...noWrap, ml: 'auto' }}>
         <Button
           size="small"
