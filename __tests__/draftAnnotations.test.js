@@ -8,12 +8,15 @@ import {
   acceptAllDrafts,
   acceptDraft,
   draftExcerpt,
+  draftLabel,
   draftProvenance,
   draftsOnCanvases,
   getDraftMarker,
   isDraft,
   prepareDraftForEditing,
   rejectAllDrafts,
+  reviewInfo,
+  reviewLabel,
   withoutDraftMarker,
 } from '../src/draftUtils';
 import { en } from '../src/locales/locales_en';
@@ -128,6 +131,38 @@ describe('draft utilities', () => {
     expect(plain.update).toHaveBeenCalledTimes(2);
     await rejectAllDrafts(plain, [draft]);
     expect(plain.delete).toHaveBeenCalledWith('anno/1');
+  });
+});
+
+describe('AI wording', () => {
+  beforeAll(() => i18n.addResourceBundle('en', 'translation', en, true, true));
+  afterAll(() => i18n.removeResourceBundle('en', 'translation'));
+  /** The real i18n translation function. */
+  const t = (...args) => i18n.t(...args);
+
+  it('labels a draft as an unchecked AI suggestion, with the model when known', () => {
+    expect(draftLabel(t, draft, marker)).toBe('Suggested by AI (claude-opus-5-5), not yet checked');
+    expect(draftLabel(t, { 'x:status': 'draft' }, marker)).toBe('Suggested by AI, not yet checked');
+    expect(draftLabel(t, { generator: { name: 'tool' } }, { property: 'p' }))
+      .toBe('Suggested by AI (tool), not yet checked');
+  });
+
+  it('names the reviewer of a published AI annotation', () => {
+    const published = {
+      generator: { name: 'claude-opus-5-5', type: 'Software' },
+      id: 'anno/9',
+      lastReviewed: '2026-12-01T10:00:00Z',
+      reviewedBy: { name: 'Ana', type: 'Person' },
+    };
+    expect(reviewInfo(published)).toEqual({
+      date: '2026-12-01T10:00:00Z', fromAi: true, model: 'claude-opus-5-5', reviewer: 'Ana',
+    });
+    expect(reviewLabel(t, published)).toBe('Suggested by AI (claude-opus-5-5) · Checked by Ana');
+    expect(reviewLabel(t, { generator: 'x', reviewedBy: 'Bo' })).toBe('Suggested by AI (x) · Checked by Bo');
+    expect(reviewLabel(t, { generator: {}, reviewedBy: { name: 'Bo' } })).toBe('Suggested by AI · Checked by Bo');
+    expect(reviewLabel(t, { reviewedBy: { name: 'Bo' } })).toBe('Checked by Bo');
+    expect(reviewLabel(t, { generator: 'x' })).toBeNull();
+    expect(reviewLabel(t, { reviewedBy: {} })).toBeNull();
   });
 });
 
@@ -275,6 +310,37 @@ describe('draft actions in the annotation list', () => {
     });
   });
 
+  describe('labels, with English strings', () => {
+    beforeAll(() => i18n.addResourceBundle('en', 'translation', en, true, true));
+    afterAll(() => i18n.removeResourceBundle('en', 'translation'));
+
+    it('says a draft was suggested by AI and is not yet checked', () => {
+      renderItem();
+      expect(screen.getByTestId('draft-badge'))
+        .toHaveTextContent('Suggested by AI (claude-opus-5-5), not yet checked');
+      expect(screen.queryByTestId('annotation-review')).toBeNull();
+    });
+
+    it('says who checked a published AI annotation', () => {
+      const published = {
+        ...withoutDraftMarker(draft, marker),
+        generator: { name: 'claude-opus-5-5', type: 'Software' },
+        lastReviewed: '2026-12-01T10:00:00Z',
+        reviewedBy: { name: 'Ana Reviewer', type: 'Person' },
+      };
+      renderItem(published);
+      expect(screen.queryByTestId('draft-actions')).toBeNull();
+      const item = screen.getByText('HelloWorld').closest('li');
+      expect(within(item).getByTestId('annotation-review'))
+        .toHaveTextContent('Suggested by AI (claude-opus-5-5) · Checked by Ana Reviewer');
+    });
+
+    it('says nothing about review for an ordinary annotation', () => {
+      renderItem(withoutDraftMarker(draft, marker));
+      expect(screen.queryByTestId('annotation-review')).toBeNull();
+    });
+  });
+
   it('lets drafts be edited from the hover toolbar', async () => {
     renderItem();
     await userEvent.hover(screen.getByText('HelloWorld').closest('li')); // eslint-disable-line testing-library/no-node-access
@@ -288,16 +354,60 @@ describe('DraftsFooter', () => {
     expect(screen.queryByTestId('drafts-footer')).toBeNull();
   });
 
-  it('shows the count and runs bulk actions', async () => {
+  it('shows the count and runs bulk actions once confirmed', async () => {
     const onAcceptAll = vi.fn(async () => undefined);
     const onRejectAll = vi.fn(async () => undefined);
     render(<DraftsFooter count={2} onAcceptAll={onAcceptAll} onRejectAll={onRejectAll} />);
     // Tests render i18n keys as-is: the count goes through t('drafts_count', { count }).
     expect(screen.getByTestId('drafts-footer')).toHaveTextContent('drafts_count');
     await userEvent.click(screen.getByRole('button', { name: /accept.all/i }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /accept.all/i }));
+    await waitFor(() => expect(onAcceptAll).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await userEvent.click(screen.getByRole('button', { name: /reject.all/i }));
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /reject.all/i }));
+    await waitFor(() => expect(onRejectAll).toHaveBeenCalledTimes(1));
     expect(onAcceptAll).toHaveBeenCalledTimes(1);
-    expect(onRejectAll).toHaveBeenCalledTimes(1);
+  });
+
+  describe('confirmation, with English strings', () => {
+    beforeAll(() => i18n.addResourceBundle('en', 'translation', en, true, true));
+    afterAll(() => i18n.removeResourceBundle('en', 'translation'));
+
+    it('asks before rejecting all, stating the count, and does nothing on Cancel', async () => {
+      const onRejectAll = vi.fn(async () => undefined);
+      render(<DraftsFooter count={3} onAcceptAll={vi.fn()} onRejectAll={onRejectAll} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Reject all' }));
+      const dialog = screen.getByRole('dialog', { name: 'Reject all 3 drafts?' });
+      expect(dialog).toHaveTextContent('They will all be deleted for good');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(onRejectAll).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Reject all' }));
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Reject all' }));
+      await waitFor(() => expect(onRejectAll).toHaveBeenCalledTimes(1));
+    });
+
+    it('asks before accepting all, stating the count', async () => {
+      const onAcceptAll = vi.fn(async () => undefined);
+      render(<DraftsFooter count={1} onAcceptAll={onAcceptAll} onRejectAll={vi.fn()} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Accept all' }));
+      const dialog = screen.getByRole('dialog', { name: 'Accept 1 draft?' });
+      expect(dialog).toHaveTextContent('It will be published as it is');
+      expect(onAcceptAll).not.toHaveBeenCalled();
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Accept all' }));
+      await waitFor(() => expect(onAcceptAll).toHaveBeenCalledTimes(1));
+    });
+
+    it('closes without acting on Escape', async () => {
+      const onRejectAll = vi.fn();
+      render(<DraftsFooter count={2} onAcceptAll={vi.fn()} onRejectAll={onRejectAll} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Reject all' }));
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(onRejectAll).not.toHaveBeenCalled();
+    });
   });
 
   it('stays readable and opaque at the bottom of the scroll area', () => {
