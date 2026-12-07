@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import CanvasListItem from '../src/CanvasListItem';
 import AnnotationActionsContext from '../src/AnnotationActionsContext';
 import { DraftsFooter } from '../src/DraftActions';
+import canvasAnnotationsPlugin from '../src/plugins/canvasAnnotationsPlugin';
 import {
   acceptAllDrafts,
   acceptDraft,
@@ -297,5 +298,66 @@ describe('DraftsFooter', () => {
     await userEvent.click(screen.getByRole('button', { name: /reject.all/i }));
     expect(onAcceptAll).toHaveBeenCalledTimes(1);
     expect(onRejectAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays readable and opaque at the bottom of the scroll area', () => {
+    render(<DraftsFooter count={9} onAcceptAll={vi.fn()} onRejectAll={vi.fn()} />);
+    const footer = screen.getByTestId('drafts-footer');
+    const style = getComputedStyle(footer);
+    expect(style.position).toBe('sticky');
+    expect(style.bottom).toBe('0px');
+    expect(style.flexWrap).toBe('wrap');
+    expect(style.backgroundColor).not.toBe('');
+    expect(getComputedStyle(within(footer).getByText('drafts_count')).whiteSpace).toBe('nowrap');
+    within(footer).getAllByRole('button').forEach((button) => {
+      expect(getComputedStyle(button).whiteSpace).toBe('nowrap');
+    });
+  });
+});
+
+describe('drafts footer in the annotation list', () => {
+  const Wrapper = canvasAnnotationsPlugin.component;
+  const annotationsOnCanvases = {
+    'canv/1': { 'page/1': { json: { items: [draft] } } },
+    'canv/2': { 'page/2': { json: { items: [{ ...draft, id: 'anno/2', target: 'canv/2' }] } } },
+  };
+  const canvases = [{ id: 'canv/1' }, { id: 'canv/2' }];
+
+  /** Renders the wrapper around a fake CanvasAnnotations for one canvas. */
+  const renderWrapper = (index, totalSize) => render(
+    <Wrapper
+      addCompanionWindow={vi.fn()}
+      annotationEditCompanionWindowIsOpened
+      annotationsOnCanvases={annotationsOnCanvases}
+      canvases={canvases}
+      config={{ annotation: { adapter: vi.fn(), draftMarker: marker } }}
+      deselectAnnotation={vi.fn()}
+      highlightAllAnnotations
+      receiveAnnotation={vi.fn()}
+      switchToSingleCanvasView={vi.fn()}
+      t={(key) => key}
+      TargetComponent={() => <ul data-testid="list"><li>item</li></ul>}
+      targetProps={{ index, totalSize, windowId: 'w1' }}
+      updateWindow={vi.fn()}
+      windowViewType="book"
+    />,
+  );
+
+  it('puts the footer after the list, not inside a fixed-height box around it', () => {
+    renderWrapper(0, 1);
+    const footer = screen.getByTestId('drafts-footer');
+    const listBox = screen.getByTestId('list').parentElement;
+    expect(listBox.contains(footer)).toBe(false);
+    expect(listBox.style.height).toBe('');
+    // eslint-disable-next-line no-bitwise
+    expect(listBox.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(footer).toHaveTextContent('drafts_count');
+  });
+
+  it('shows one footer for all visible canvases, under the last one', () => {
+    renderWrapper(0, 2);
+    expect(screen.queryByTestId('drafts-footer')).toBeNull();
+    renderWrapper(1, 2);
+    expect(screen.getAllByTestId('drafts-footer')).toHaveLength(1);
   });
 });

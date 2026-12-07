@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Button, Chip, IconButton, Stack, Tooltip,
+  Button, Chip, IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
@@ -86,7 +86,13 @@ DraftItemActions.propTypes = {
   storageAdapter: PropTypes.func.isRequired,
 };
 
-/** "N drafts [Reject all] [Accept all]" under the annotation list. */
+/**
+ * "N drafts [Reject all] [Accept all]" under the annotation list.
+ *
+ * Sticky at the bottom of the companion window's scroll area, with an opaque background,
+ * so it never covers list items. In a narrow window the buttons move to a second line
+ * together instead of wrapping word by word.
+ */
 export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
@@ -102,22 +108,52 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
     }
   };
 
+  const noWrap = { flexShrink: 0, whiteSpace: 'nowrap' };
+
   return (
     <Stack
       direction="row"
       spacing={1}
+      useFlexGap
       sx={{
-        alignItems: 'center', borderColor: 'divider', borderTop: 1, px: 2, py: 1,
+        alignItems: 'center',
+        bgcolor: 'background.paper',
+        borderColor: 'divider',
+        borderTop: 1,
+        bottom: 0,
+        flexWrap: 'wrap',
+        position: 'sticky',
+        px: 2,
+        py: 1,
+        zIndex: 1,
       }}
       data-testid="drafts-footer"
     >
-      <span style={{ flexGrow: 1 }}>{t('drafts_count', { count })}</span>
-      <Button size="small" color="inherit" disabled={busy} onClick={run(onRejectAll)}>
-        {t('reject_all')}
-      </Button>
-      <Button size="small" variant="contained" disabled={busy} onClick={run(onAcceptAll)}>
-        {t('accept_all')}
-      </Button>
+      <Typography component="span" variant="body2" sx={{ ...noWrap, flexGrow: 1 }}>
+        {t('drafts_count', { count })}
+      </Typography>
+      <Stack direction="row" spacing={1} sx={{ ...noWrap, ml: 'auto' }}>
+        <Button
+          size="small"
+          color="inherit"
+          disabled={busy}
+          onClick={run(onRejectAll)}
+          startIcon={<CloseIcon />}
+          sx={noWrap}
+        >
+          {t('reject_all')}
+        </Button>
+        <Button
+          size="small"
+          variant="contained"
+          disabled={busy}
+          onClick={run(onAcceptAll)}
+          startIcon={<CheckIcon />}
+          sx={noWrap}
+        >
+          {t('accept_all')}
+        </Button>
+      </Stack>
     </Stack>
   );
 }
