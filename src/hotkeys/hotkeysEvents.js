@@ -14,6 +14,9 @@ export const MAE_SELECT_TOOL_EVENT = 'mae-select-tool';
 export const MAE_UNDO_EVENT = 'mae-undo-drawing';
 export const MAE_REDO_EVENT = 'mae-redo-drawing';
 
+/** Duplicate the selected shape in the open editor: detail { windowId } */
+export const MAE_DUPLICATE_SHAPE_EVENT = 'mae-duplicate-shape';
+
 /** Elements where keystrokes belong to the field being typed in, never to a hotkey */
 const IGNORED_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 

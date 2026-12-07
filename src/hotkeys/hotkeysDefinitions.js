@@ -8,7 +8,12 @@ import {
   removeCompanionWindow,
 } from 'mirador';
 import {
-  MAE_DELETE_SHAPE_EVENT, MAE_REDO_EVENT, MAE_SAVE_EVENT, MAE_SELECT_TOOL_EVENT, MAE_UNDO_EVENT,
+  MAE_DELETE_SHAPE_EVENT,
+  MAE_DUPLICATE_SHAPE_EVENT,
+  MAE_REDO_EVENT,
+  MAE_SAVE_EVENT,
+  MAE_SELECT_TOOL_EVENT,
+  MAE_UNDO_EVENT,
 } from './hotkeysEvents';
 import { OVERLAY_TOOL, SHAPES_TOOL } from '../annotationForm/AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
 
@@ -143,6 +148,11 @@ const HOTKEY_ACTIONS = {
     description: 'Delete selected shape or annotation',
     handler: deleteSelectedShape,
     keys: ['Delete', 'Backspace'],
+  },
+  duplicate: {
+    description: 'Duplicate the selected shape',
+    handler: sendToEditor(MAE_DUPLICATE_SHAPE_EVENT),
+    keys: ['Ctrl+D'],
   },
   escape: {
     description: 'Deselect annotation / close companion window',

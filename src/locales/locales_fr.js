@@ -43,6 +43,8 @@ export const fr = {
   drafts_count_one: '{{count}} brouillon',
   drafts_count_other: '{{count}} brouillons',
   drawings_and_text_in_overlay: 'Dessins et texte en superposition',
+  duplicate_annotation: 'Dupliquer l’annotation',
+  duplicate_shape: 'Dupliquer',
   edit: 'Éditer',
   edit_annotation: 'Editer l\'annotation',
   edit_iiif_json_code: 'Modifier directement le code JSON IIIF',

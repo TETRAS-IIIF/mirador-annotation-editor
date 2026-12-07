@@ -4,6 +4,7 @@ import React, {
 import PropTypes from 'prop-types';
 import DeleteIcon from '@mui/icons-material/DeleteForever';
 import EditIcon from '@mui/icons-material/Edit';
+import DuplicateIcon from '@mui/icons-material/ContentCopy';
 import ToggleButton from '@mui/material/ToggleButton';
 import SettingsIcon from '@mui/icons-material/Settings';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
@@ -18,6 +19,7 @@ import WhoAndWhenFormSection, { TOOLTIP_MODE } from './annotationForm/WhoAndWhen
 import HotkeyTooltip from "./hotkeys/HotkeyTooltip";
 import { getDraftMarker, isDraft } from './draftUtils';
 import { DraftItemActions } from './DraftActions';
+import duplicateAnnotation from './duplicateAnnotation';
 
 /**
  * A draft's list item: a left border and a light tint in the draft color, drawn over the
@@ -90,6 +92,17 @@ const CanvasListItem = forwardRef((props, ref) => {
         });
     });
   };
+  /** Save a copy of the annotation as a new annotation on the same canvas */
+  const handleDuplicate = () => {
+    if (!annotationData || !annotationCanvasId) return;
+    duplicateAnnotation(
+      annotationData,
+      annotationCanvasId,
+      context.storageAdapter,
+      context.receiveAnnotation,
+    );
+  };
+
   /**
    * Handles editing of an annotation.
    * @function handleEdit
@@ -221,6 +234,18 @@ const CanvasListItem = forwardRef((props, ref) => {
                     disabled={!context.annotationEditCompanionWindowIsOpened}
                   >
                     <EditIcon />
+                  </ToggleButton>
+                </span>
+              </Tooltip>,
+
+              <Tooltip title={t('duplicate_annotation')} key="duplicate">
+                <span>
+                  <ToggleButton
+                    aria-label={t('duplicate_annotation')}
+                    onClick={handleDuplicate}
+                    value="duplicate"
+                  >
+                    <DuplicateIcon />
                   </ToggleButton>
                 </span>
               </Tooltip>,

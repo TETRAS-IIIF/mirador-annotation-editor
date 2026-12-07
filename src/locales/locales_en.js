@@ -43,6 +43,8 @@ export const en = {
   drafts_count_one: '{{count}} draft',
   drafts_count_other: '{{count}} drafts',
   drawings_and_text_in_overlay: 'Drawings and text in overlay',
+  duplicate_annotation: 'Duplicate annotation',
+  duplicate_shape: 'Duplicate',
   edit: 'Edit',
   edit_annotation: 'Edit annotation',
   edit_iiif_json_code: 'Edit directly the IIIF json code',

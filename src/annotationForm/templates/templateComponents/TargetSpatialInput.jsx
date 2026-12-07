@@ -11,9 +11,11 @@ import AnnotationDrawing from '../../AnnotationFormOverlay/AnnotationDrawing';
 import { TARGET_TOOL_STATE, TARGET_VIEW } from '../../AnnotationFormUtils';
 import { getContextParams } from '../../../contextParams';
 import AnnotationFormOverlay from '../../AnnotationFormOverlay/AnnotationFormOverlay';
-import { KONVA_MODE, OVERLAY_TOOL } from '../../AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
 import {
-  MAE_DELETE_SHAPE_EVENT, MAE_REDO_EVENT, MAE_UNDO_EVENT,
+  duplicateShape, KONVA_MODE, OVERLAY_TOOL,
+} from '../../AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
+import {
+  MAE_DELETE_SHAPE_EVENT, MAE_DUPLICATE_SHAPE_EVENT, MAE_REDO_EVENT, MAE_UNDO_EVENT,
 } from '../../../hotkeys/hotkeysEvents';
 import DrawingActions from '../../AnnotationFormOverlay/DrawingActions';
 import {
@@ -128,6 +130,14 @@ export function TargetSpatialInput({
   const undo = useCallback(() => travel(undoHistory), [travel]);
   const redo = useCallback(() => travel(redoHistory), [travel]);
 
+  /** Add a copy of the selected shape, next to it, and select the copy */
+  const duplicate = useCallback(() => {
+    const { currentShape, isDrawing } = drawingStateRef.current;
+    if (!currentShape || isDrawing) return;
+    const copy = duplicateShape(currentShape);
+    setDrawingState((prev) => ({ ...prev, currentShape: copy, shapes: [...prev.shapes, copy] }));
+  }, []);
+
   useEffect(() => {
     /** Undo / redo asked by a hotkey for this window */
     const listen = (action) => (event) => {
@@ -137,13 +147,16 @@ export function TargetSpatialInput({
     };
     const onUndo = listen(undo);
     const onRedo = listen(redo);
+    const onDuplicate = listen(duplicate);
     document.addEventListener(MAE_UNDO_EVENT, onUndo);
     document.addEventListener(MAE_REDO_EVENT, onRedo);
+    document.addEventListener(MAE_DUPLICATE_SHAPE_EVENT, onDuplicate);
     return () => {
       document.removeEventListener(MAE_UNDO_EVENT, onUndo);
       document.removeEventListener(MAE_REDO_EVENT, onRedo);
+      document.removeEventListener(MAE_DUPLICATE_SHAPE_EVENT, onDuplicate);
     };
-  }, [undo, redo, windowId]);
+  }, [undo, redo, duplicate, windowId]);
 
   useEffect(() => {
     /** Action to delete shape when selected */
@@ -230,9 +243,11 @@ export function TargetSpatialInput({
             windowId={windowId}
           />
           <DrawingActions
+            canDuplicate={!!drawingState.currentShape && !drawingState.isDrawing}
             canRedo={canRedo(history)}
             canUndo={canUndo(history)
               || recordShapes(history, drawingState.shapes) !== history}
+            onDuplicate={duplicate}
             onRedo={redo}
             onUndo={undo}
             t={t}

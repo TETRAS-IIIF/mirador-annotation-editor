@@ -1,4 +1,5 @@
 import { exportStageSVG } from 'react-konva-to-svg';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * Get the Konva stage associated with the windowId
@@ -268,6 +269,20 @@ export function extendFreehandStroke(shape, x, y) {
   return {
     ...shape,
     lines: [...lines.slice(0, -1), { ...last, points: [...last.points, x, y] }],
+  };
+}
+
+/** How far a duplicated shape is moved from its original, so both stay visible */
+export const DUPLICATE_OFFSET = 20;
+
+/** A copy of a shape with a new id, moved by DUPLICATE_OFFSET */
+export function duplicateShape(shape, offset = DUPLICATE_OFFSET) {
+  const copy = JSON.parse(JSON.stringify(shape));
+  return {
+    ...copy,
+    id: uuidv4(),
+    x: (copy.x ?? 0) + offset,
+    y: (copy.y ?? 0) + offset,
   };
 }
 
