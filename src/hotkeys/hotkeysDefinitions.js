@@ -8,7 +8,7 @@ import {
   removeCompanionWindow,
 } from 'mirador';
 import {
-  MAE_DELETE_SHAPE_EVENT, MAE_SAVE_EVENT, MAE_SELECT_TOOL_EVENT,
+  MAE_DELETE_SHAPE_EVENT, MAE_REDO_EVENT, MAE_SAVE_EVENT, MAE_SELECT_TOOL_EVENT, MAE_UNDO_EVENT,
 } from './hotkeysEvents';
 import { OVERLAY_TOOL, SHAPES_TOOL } from '../annotationForm/AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
 
@@ -96,6 +96,13 @@ const selectTool = (tool) => ({ state, windowId }) => {
   return true;
 };
 
+/** Hotkey handler that sends an event to the open annotation editor of the window */
+const sendToEditor = (eventName) => ({ state, windowId }) => {
+  if (getAnnotationCompanionWindows(state, windowId).length === 0) return false;
+  document.dispatchEvent(new CustomEvent(eventName, { detail: { windowId } }));
+  return true;
+};
+
 /** Escape handler: unselect anno / close companion window */
 function escapeAction({ state, dispatch, windowId }) {
   const annotationId = getSelectedAnnotationId(state, { windowId });
@@ -142,6 +149,11 @@ const HOTKEY_ACTIONS = {
     handler: escapeAction,
     keys: ['Escape'],
   },
+  redo: {
+    description: 'Redo the last undone drawing change',
+    handler: sendToEditor(MAE_REDO_EVENT),
+    keys: ['Ctrl+Shift+Z', 'Ctrl+Y'],
+  },
   save: {
     description: 'Save current annotation',
     handler: saveSelectedAnnotation,
@@ -176,6 +188,11 @@ const HOTKEY_ACTIONS = {
     description: 'Write text',
     handler: selectTool(OVERLAY_TOOL.TEXT),
     keys: ['T'],
+  },
+  undo: {
+    description: 'Undo the last drawing change',
+    handler: sendToEditor(MAE_UNDO_EVENT),
+    keys: ['Ctrl+Z'],
   },
 };
 
