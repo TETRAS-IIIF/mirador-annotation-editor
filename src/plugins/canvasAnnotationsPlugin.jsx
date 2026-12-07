@@ -139,6 +139,12 @@ function CanvasAnnotationsWrapper({
     [canvases, annotationsOnCanvases, draftMarker],
   );
 
+  // Mirador renders CanvasAnnotations once per visible canvas (two in book view). The footer
+  // counts the drafts of every visible canvas, so only the last one shows it, after all lists.
+  const isLastCanvas = targetProps.index === undefined
+    || targetProps.totalSize === undefined
+    || targetProps.index === targetProps.totalSize - 1;
+
   /** Runs a bulk draft action on each visible canvas that has drafts. */
   const onEachCanvasWithDrafts = (action) => Promise.all(
     [...new Set(drafts.map((d) => d.canvasId))].map(async (canvasId) => {
@@ -213,11 +219,12 @@ function CanvasAnnotationsWrapper({
   ]);
   return (
     <AnnotationActionsContext.Provider value={contextValue}>
-      <div ref={wrapperRef} style={{ height: '100%', position: 'relative' }}>
+      {/* No fixed height: the list must push the drafts footer below it, not overflow under it. */}
+      <div ref={wrapperRef} style={{ position: 'relative' }}>
         {/* eslint-disable-next-line react/jsx-props-no-spreading */}
         <TargetComponent {...props} />
       </div>
-      {config.annotation?.readonly !== true && (
+      {config.annotation?.readonly !== true && isLastCanvas && (
         <DraftsFooter
           count={drafts.length}
           onAcceptAll={() => onEachCanvasWithDrafts(
