@@ -49,6 +49,7 @@ export const en = {
   edit_annotation: 'Edit annotation',
   edit_iiif_json_code: 'Edit directly the IIIF json code',
   ellipse: 'Ellipse',
+  enter_needs_content: 'Enter saves once the annotation has a target and some content (a note or a tag). The Save button saves it as it is.',
   expert_mode: 'Expert mode',
   export_annotation: 'Export Annotations',
   export_annotation_for: 'Export annotation for {{label}}',
