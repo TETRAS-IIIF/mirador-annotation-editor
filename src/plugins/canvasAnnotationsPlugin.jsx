@@ -23,6 +23,7 @@ import {
 } from './canvasAnnotationsPluginUtils';
 import { useContextParams } from '../contextParams';
 import { DraftsFooter } from '../DraftActions';
+import AnnotationNavigation from '../AnnotationNavigation';
 import {
   acceptAllDrafts, draftsOnCanvases, getDraftMarker, isDraft, rejectAllDrafts,
 } from '../draftUtils';
@@ -224,6 +225,14 @@ function CanvasAnnotationsWrapper({
         {/* eslint-disable-next-line react/jsx-props-no-spreading */}
         <TargetComponent {...props} />
       </div>
+      {isLastCanvas && (
+        <AnnotationNavigation
+          // An open editor would lose its changes
+          disabled={!annotationEditCompanionWindowIsOpened}
+          t={t}
+          windowId={targetProps.windowId}
+        />
+      )}
       {config.annotation?.readonly !== true && isLastCanvas && (
         <DraftsFooter
           count={drafts.length}

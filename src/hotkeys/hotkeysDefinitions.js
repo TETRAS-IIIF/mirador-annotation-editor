@@ -6,6 +6,7 @@ import {
   getVisibleCanvases,
   receiveAnnotation,
   removeCompanionWindow,
+  selectAnnotation,
 } from 'mirador';
 import {
   MAE_DELETE_SHAPE_EVENT,
@@ -108,6 +109,43 @@ const sendToEditor = (eventName) => ({ state, windowId }) => {
   return true;
 };
 
+/** Motivations of the canvas' own content, not annotations listed for the user */
+const PAINTING = new Set(['painting', 'sc:painting']);
+
+/** Ids of the annotations of a window's visible canvases, in the annotation list's order */
+export function getAnnotationIdsOnVisibleCanvases(state, windowId) {
+  return getVisibleCanvases(state, { windowId })
+    .flatMap((canvas) => Object.values(state.annotations?.[canvas.id] ?? {}))
+    .flatMap((page) => page?.json?.items ?? [])
+    .filter((item) => item?.id && ![].concat(item.motivation ?? []).some((m) => PAINTING.has(m)))
+    .map((item) => item.id);
+}
+
+/**
+ * The id `step` places after `currentId` in `ids` (step -1: before), or null past either
+ * end. Without a current id, next is the first and previous the last.
+ */
+export function adjacentAnnotationId(ids, currentId, step) {
+  if (ids.length === 0) return null;
+  const index = ids.indexOf(currentId);
+  if (index === -1) return step > 0 ? ids[0] : ids[ids.length - 1];
+  return ids[index + step] ?? null;
+}
+
+/** Hotkey handler selecting the next (step 1) or previous (step -1) annotation */
+const goToAnnotation = (step) => ({ state, dispatch, windowId }) => {
+  // The open editor would lose its changes: navigate once it is closed
+  if (getAnnotationCompanionWindows(state, windowId).length > 0) return false;
+  const id = adjacentAnnotationId(
+    getAnnotationIdsOnVisibleCanvases(state, windowId),
+    getSelectedAnnotationId(state, { windowId }),
+    step,
+  );
+  if (!id) return false;
+  dispatch(selectAnnotation(windowId, id));
+  return true;
+};
+
 /** Escape handler: unselect anno / close companion window */
 function escapeAction({ state, dispatch, windowId }) {
   const annotationId = getSelectedAnnotationId(state, { windowId });
@@ -158,6 +196,16 @@ const HOTKEY_ACTIONS = {
     description: 'Deselect annotation / close companion window',
     handler: escapeAction,
     keys: ['Escape'],
+  },
+  next: {
+    description: 'Select the next annotation',
+    handler: goToAnnotation(1),
+    keys: ['J'],
+  },
+  previous: {
+    description: 'Select the previous annotation',
+    handler: goToAnnotation(-1),
+    keys: ['K'],
   },
   redo: {
     description: 'Redo the last undone drawing change',
