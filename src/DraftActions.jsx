@@ -145,7 +145,7 @@ DraftsBulkConfirmDialog.propTypes = {
 };
 
 /**
- * "N drafts [Reject all] [Accept all]" under the annotation list. Both bulk buttons ask
+ * "N drafts [Accept all] [Reject all]" under the annotation list. Both bulk buttons ask
  * for confirmation first.
  *
  * Sticky at the bottom of the companion window's scroll area, with an opaque background,
@@ -202,16 +202,7 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
         {t('drafts_count', { count })}
       </Typography>
       <Stack direction="row" spacing={1} sx={{ ...noWrap, ml: 'auto' }}>
-        <Button
-          size="small"
-          color="inherit"
-          disabled={busy}
-          onClick={ask('reject')}
-          startIcon={<CloseIcon />}
-          sx={noWrap}
-        >
-          {t('reject_all')}
-        </Button>
+        {/* Accept before Reject, as in every review view of Mirador Multi User */}
         <Button
           size="small"
           variant="contained"
@@ -221,6 +212,16 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
           sx={noWrap}
         >
           {t('accept_all')}
+        </Button>
+        <Button
+          size="small"
+          color="inherit"
+          disabled={busy}
+          onClick={ask('reject')}
+          startIcon={<CloseIcon />}
+          sx={noWrap}
+        >
+          {t('reject_all')}
         </Button>
       </Stack>
       <DraftsBulkConfirmDialog
