@@ -65,8 +65,10 @@ describe('TextCreation', () => {
     // the current (duplicated) markup rather than the single element the test
     // originally expected.
     expect(screen.getAllByLabelText('tool_selection')).toHaveLength(2);
-    const btns = screen.getAllByLabelText('select_cursor');
-    expect(btns).toHaveLength(3);
+    // Each tool button is named after its tool (they were all 'select_cursor').
+    ['shape_selection', 'select', 'delete'].forEach((name) => {
+      expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toBeInTheDocument();
+    });
   });
   it('adds the AnnotationDrawing component', () => {
     document.body.appendChild(container);

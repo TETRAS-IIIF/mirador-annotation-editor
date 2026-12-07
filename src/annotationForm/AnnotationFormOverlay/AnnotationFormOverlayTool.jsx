@@ -1,11 +1,11 @@
-import ToggleButton from '@mui/material/ToggleButton';
 import RectangleIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CircleIcon from '@mui/icons-material/RadioButtonUnchecked';
 import ArrowOutwardIcon from '@mui/icons-material/ArrowOutward';
 import PolygonIcon from '@mui/icons-material/Timeline';
+import GestureIcon from '@mui/icons-material/Gesture';
 import PropTypes from 'prop-types';
 import React, { useEffect, useMemo } from 'react';
-import { Button, Tooltip } from '@mui/material';
+import { Button } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import Typography from '@mui/material/Typography';
 import AnnotationFormOverlayToolOptions from './AnnotationFormOverlayToolOptions';
@@ -16,6 +16,7 @@ import {
   SHAPES_TOOL,
 } from './KonvaDrawing/KonvaUtils';
 import ShapesList from './ShapesList';
+import ToolButton from './ToolButton';
 import { StyledToggleButtonGroup } from '../AnnotationFormUtils';
 
 /** All the form part for the overlay view */
@@ -156,56 +157,57 @@ function AnnotationFormOverlayTool({
           data-testid="tool_selection"
         >
           {displayMode !== KONVA_MODE.IMAGE && (
-          <Tooltip title={t('rectangle')}>
-            <ToggleButton
+            <ToolButton
+              action="toolRectangle"
+              ariaLabel={t('add_a_rectangle')}
+              icon={<RectangleIcon />}
+              label={t('rectangle')}
               value={SHAPES_TOOL.RECTANGLE}
-              aria-label={t('add_a_rectangle')}
-            >
-              <RectangleIcon />
-            </ToggleButton>
-          </Tooltip>
+            />
           )}
           {displayMode === KONVA_MODE.TARGET && (
-          <Tooltip title={t('circle')}>
-            <ToggleButton
+            <ToolButton
+              action="toolCircle"
+              ariaLabel={t('add_a_circle')}
+              icon={<CircleIcon />}
+              label={t('circle')}
               value={SHAPES_TOOL.CIRCLE}
-              aria-label={t('add_a_circle')}
-            >
-              <CircleIcon />
-            </ToggleButton>
-          </Tooltip>
-          )}
-          {displayMode !== KONVA_MODE.IMAGE && (
-          <div>
-            <Tooltip title={t('line')}>
-              <ToggleButton
-                value={SHAPES_TOOL.POLYGON}
-                aria-label={t('add_a_line')}
-              >
-                <PolygonIcon />
-              </ToggleButton>
-            </Tooltip>
-          </div>
+            />
           )}
           {displayMode === KONVA_MODE.DRAW && (
-          <>
-            <Tooltip title="Ellipse shape">
-              <ToggleButton
-                value={SHAPES_TOOL.ELLIPSE}
-                aria-label={t('add_an_ellipse')}
-              >
-                <CircleIcon />
-              </ToggleButton>
-            </Tooltip>
-            <Tooltip title={t('arrow')}>
-              <ToggleButton
-                value={SHAPES_TOOL.ARROW}
-                aria-label={t('add_an_arrow_shape')}
-              >
-                <ArrowOutwardIcon />
-              </ToggleButton>
-            </Tooltip>
-          </>
+            <ToolButton
+              action="toolCircle"
+              ariaLabel={t('add_an_ellipse')}
+              icon={<CircleIcon />}
+              label={t('ellipse')}
+              value={SHAPES_TOOL.ELLIPSE}
+            />
+          )}
+          {displayMode !== KONVA_MODE.IMAGE && (
+            <ToolButton
+              action="toolPolygon"
+              ariaLabel={t('add_a_line')}
+              icon={<PolygonIcon />}
+              label={t('polygon')}
+              value={SHAPES_TOOL.POLYGON}
+            />
+          )}
+          {displayMode !== KONVA_MODE.IMAGE && (
+            <ToolButton
+              action="toolFreehand"
+              ariaLabel={t('add_a_free_hand_shape')}
+              icon={<GestureIcon />}
+              label={t('freehand')}
+              value={SHAPES_TOOL.FREEHAND}
+            />
+          )}
+          {displayMode === KONVA_MODE.DRAW && (
+            <ToolButton
+              ariaLabel={t('add_an_arrow_shape')}
+              icon={<ArrowOutwardIcon />}
+              label={t('arrow')}
+              value={SHAPES_TOOL.ARROW}
+            />
           )}
         </StyledToggleButtonGroup>
       )}

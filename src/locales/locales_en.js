@@ -86,6 +86,7 @@ export const en = {
   replace: 'Replace',
   save: 'Save',
   scale: 'Scale',
+  select: 'Select',
   select_cursor: 'Select Cursor',
   selected_object: 'Selected object',
   selectedTemplateContent: 'Selected template',

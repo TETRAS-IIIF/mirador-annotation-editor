@@ -1,9 +1,8 @@
-import { Grid, Tooltip } from '@mui/material';
-import ToggleButton from '@mui/material/ToggleButton';
+import { Grid } from '@mui/material';
 import TitleIcon from '@mui/icons-material/Title';
 import ImageIcon from '@mui/icons-material/Image';
 import DeleteIcon from '@mui/icons-material/Delete';
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import { styled } from '@mui/material/styles';
 import CategoryIcon from '@mui/icons-material/Category';
@@ -15,8 +14,11 @@ import {
   StyledToggleButtonGroup,
   TARGET_VIEW,
 } from '../AnnotationFormUtils';
-import { isShapesTool, KONVA_MODE, OVERLAY_TOOL } from './KonvaDrawing/KonvaUtils';
-import HotkeyTooltip from "../../hotkeys/HotkeyTooltip";
+import {
+  isShapesTool, KONVA_MODE, OVERLAY_TOOL, resolveToolForMode,
+} from './KonvaDrawing/KonvaUtils';
+import ToolButton from './ToolButton';
+import { MAE_SELECT_TOOL_EVENT } from '../../hotkeys/hotkeysEvents';
 
 // eslint-disable-next-line no-empty-pattern
 const OverlayIconAndTitleContainer = styled(Grid)(({  }) => ({
@@ -76,8 +78,8 @@ function AnnotationFormOverlay({
   setViewTool,
   shapes,
   t,
+  windowId,
 }) {
-  useEffect(() => {}, [toolState.fillColor, toolState.strokeColor, toolState.strokeWidth]);
 
   const changeTool = useCallback(
     (e, tool) => {
@@ -105,6 +107,21 @@ function AnnotationFormOverlay({
     [setViewTool],
   );
 
+  // Tool keys (V, R, C, P, F, T): HotkeysListener sends the tool, this toolbar applies it.
+  const changeToolRef = useRef(changeTool);
+  changeToolRef.current = changeTool;
+  useEffect(() => {
+    /** Pick the tool asked by a hotkey, if this editor's toolbar offers it */
+    const onSelectTool = (event) => {
+      const { tool, windowId: targetWindowId } = event.detail ?? {};
+      if (windowId && targetWindowId && targetWindowId !== windowId) return;
+      const resolved = resolveToolForMode(tool, displayMode);
+      if (resolved) changeToolRef.current(event, resolved);
+    };
+    document.addEventListener(MAE_SELECT_TOOL_EVENT, onSelectTool);
+    return () => document.removeEventListener(MAE_SELECT_TOOL_EVENT, onSelectTool);
+  }, [displayMode, windowId]);
+
   const { activeTool } = toolState;
 
   return (
@@ -118,56 +135,46 @@ function AnnotationFormOverlay({
           size="small"
         >
           {displayMode !== KONVA_MODE.IMAGE && (
-            <Tooltip title={t('shape_selection')}>
-              <ToggleButton
-                value={isShapesTool(activeTool) ? activeTool : OVERLAY_TOOL.SHAPE}
-                aria-label={t('select_cursor')}
-                onClick={tabClick(OVERLAY_VIEW)}
-              >
-                <CategoryIcon />
-              </ToggleButton>
-            </Tooltip>
+            <ToolButton
+              ariaLabel={t('shape_selection')}
+              icon={<CategoryIcon />}
+              label={t('shapes')}
+              onClick={tabClick(OVERLAY_VIEW)}
+              value={isShapesTool(activeTool) ? activeTool : OVERLAY_TOOL.SHAPE}
+            />
           )}
           {displayMode === KONVA_MODE.DRAW && (
-            <Tooltip title={t('text')}>
-              <ToggleButton
-                value={OVERLAY_TOOL.TEXT}
-                aria-label={t('select_text')}
-                onClick={tabClick(OVERLAY_VIEW)}
-              >
-                <TitleIcon />
-              </ToggleButton>
-            </Tooltip>
+            <ToolButton
+              action="toolText"
+              ariaLabel={t('select_text')}
+              icon={<TitleIcon />}
+              label={t('text')}
+              onClick={tabClick(OVERLAY_VIEW)}
+              value={OVERLAY_TOOL.TEXT}
+            />
           )}
           {displayMode === KONVA_MODE.IMAGE && (
-            <Tooltip title={t('image')}>
-              <ToggleButton
-                value={OVERLAY_TOOL.IMAGE}
-                aria-label={t('select_cursor')}
-                onClick={tabClick(OVERLAY_VIEW)}
-              >
-                <ImageIcon />
-              </ToggleButton>
-            </Tooltip>
-          )}
-          <Tooltip title={t('edit')}>
-            <ToggleButton
-              value={OVERLAY_TOOL.EDIT}
-              aria-label={t('select_cursor')}
-              onClick={tabClick(TARGET_VIEW)}
-            >
-              <CursorIcon />
-            </ToggleButton>
-          </Tooltip>
-          <Tooltip title={<HotkeyTooltip label={t('delete')} action="delete" />}>
-            <ToggleButton
-              value={OVERLAY_TOOL.DELETE}
-              aria-label={t('select_cursor')}
+            <ToolButton
+              icon={<ImageIcon />}
+              label={t('image')}
               onClick={tabClick(OVERLAY_VIEW)}
-            >
-              <DeleteIcon />
-            </ToggleButton>
-          </Tooltip>
+              value={OVERLAY_TOOL.IMAGE}
+            />
+          )}
+          <ToolButton
+            action="toolSelect"
+            icon={<CursorIcon />}
+            label={t('select')}
+            onClick={tabClick(TARGET_VIEW)}
+            value={OVERLAY_TOOL.EDIT}
+          />
+          <ToolButton
+            action="delete"
+            icon={<DeleteIcon />}
+            label={t('delete')}
+            onClick={tabClick(OVERLAY_VIEW)}
+            value={OVERLAY_TOOL.DELETE}
+          />
         </StyledToggleButtonGroup>
         <AnnotationFormOverlayTool
           currentShape={currentShape}
@@ -224,6 +231,7 @@ AnnotationFormOverlay.propTypes = {
     updateColor: PropTypes.func.isRequired,
   }).isRequired,
   updateCurrentShapeInShapes: PropTypes.func.isRequired,
+  windowId: PropTypes.string.isRequired,
 };
 
 export default AnnotationFormOverlay;

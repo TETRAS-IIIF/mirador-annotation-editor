@@ -7,7 +7,10 @@ import {
   receiveAnnotation,
   removeCompanionWindow,
 } from 'mirador';
-import { MAE_DELETE_SHAPE_EVENT, MAE_SAVE_EVENT } from './hotkeysEvents';
+import {
+  MAE_DELETE_SHAPE_EVENT, MAE_SAVE_EVENT, MAE_SELECT_TOOL_EVENT,
+} from './hotkeysEvents';
+import { OVERLAY_TOOL, SHAPES_TOOL } from '../annotationForm/AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
 
 /** Return the open companion windows for a given window */
 function getAnnotationCompanionWindows(state, windowId) {
@@ -86,6 +89,13 @@ function createAnnotation({ state, dispatch, windowId }) {
   dispatch(addCompanionWindow(windowId, { content: 'annotationCreation', position: 'right' }));
 }
 
+/** Hotkey handler that picks a drawing tool in the open annotation editor */
+const selectTool = (tool) => ({ state, windowId }) => {
+  if (getAnnotationCompanionWindows(state, windowId).length === 0) return false;
+  document.dispatchEvent(new CustomEvent(MAE_SELECT_TOOL_EVENT, { detail: { tool, windowId } }));
+  return true;
+};
+
 /** Escape handler: unselect anno / close companion window */
 function escapeAction({ state, dispatch, windowId }) {
   const annotationId = getSelectedAnnotationId(state, { windowId });
@@ -105,9 +115,11 @@ function escapeAction({ state, dispatch, windowId }) {
  * function so it can read any selector and fire any action
  *
  * {
- *   keys:        string[] KeyboardEvent.key values that trigger the action
+ *   keys:        string[] keys that trigger the action, as shown to the user: a
+ *                         KeyboardEvent.key value (letters in any case), optionally
+ *                         prefixed with "Ctrl+" (Ctrl or Cmd) and "Shift+"
  *   description:          Human-readable description
- *   handler:     (ctx) => void
+ *   handler:     (ctx) => void | false   (false: not handled, the key keeps its default)
  *       ctx.state         current Redux state
  *       ctx.dispatch      Redux dispatch
  *       ctx.windowId      focused window ID
@@ -135,6 +147,59 @@ const HOTKEY_ACTIONS = {
     handler: saveSelectedAnnotation,
     keys: ['Enter'],
   },
+  toolCircle: {
+    description: 'Draw a circle or an ellipse',
+    handler: selectTool(SHAPES_TOOL.CIRCLE),
+    keys: ['C'],
+  },
+  toolFreehand: {
+    description: 'Draw freehand',
+    handler: selectTool(SHAPES_TOOL.FREEHAND),
+    keys: ['F'],
+  },
+  toolPolygon: {
+    description: 'Draw a polygon',
+    handler: selectTool(SHAPES_TOOL.POLYGON),
+    keys: ['P'],
+  },
+  toolRectangle: {
+    description: 'Draw a rectangle',
+    handler: selectTool(SHAPES_TOOL.RECTANGLE),
+    keys: ['R'],
+  },
+  toolSelect: {
+    description: 'Select and move shapes',
+    handler: selectTool(OVERLAY_TOOL.EDIT),
+    keys: ['V'],
+  },
+  toolText: {
+    description: 'Write text',
+    handler: selectTool(OVERLAY_TOOL.TEXT),
+    keys: ['T'],
+  },
 };
+
+/**
+ * Whether a keydown event matches a key spec of HOTKEY_ACTIONS ('a', 'Enter', 'Ctrl+Shift+Z').
+ * Ctrl (or Cmd) must be pressed exactly when the spec asks for it, Alt never; Shift is only
+ * checked for Ctrl combinations, so 'R' also matches Shift+R.
+ */
+export function matchesHotkey(event, spec) {
+  const parts = spec.split('+');
+  const key = parts.pop();
+  const ctrl = parts.includes('Ctrl');
+  const shift = parts.includes('Shift');
+  if (!!(event.ctrlKey || event.metaKey) !== ctrl) return false;
+  if (event.altKey) return false;
+  if (ctrl && !!event.shiftKey !== shift) return false;
+  if (key.length === 1) return event.key?.toLowerCase() === key.toLowerCase();
+  return event.key === key;
+}
+
+/** The HOTKEY_ACTIONS entry a keydown event triggers, if any */
+export function findHotkeyAction(event) {
+  return Object.values(HOTKEY_ACTIONS)
+    .find((h) => h.keys.some((spec) => matchesHotkey(event, spec)));
+}
 
 export default HOTKEY_ACTIONS;

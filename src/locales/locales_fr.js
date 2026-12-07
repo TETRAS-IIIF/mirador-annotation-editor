@@ -86,6 +86,7 @@ export const fr = {
   replace: 'Remplacer',
   save: 'Sauvegarder',
   scale: 'Échelle',
+  select: 'Sélectionner',
   select_cursor: 'Sélectionner le curseur',
   selected_object: 'Objet sélectionné',
   selectedTemplateContent: 'Modèle sélectionné',

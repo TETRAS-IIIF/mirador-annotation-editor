@@ -165,6 +165,7 @@ export function TargetSpatialInput({
             t={t}
             displayMode={KONVA_MODE.TARGET}
             updateCurrentShapeInShapes={updateCurrentShapeInShapes}
+            windowId={windowId}
           />
         </Grid>
       </Grid>

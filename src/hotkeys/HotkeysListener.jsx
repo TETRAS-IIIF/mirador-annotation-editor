@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 import { getFocusedWindowId, getConfig } from 'mirador';
-import HOTKEY_ACTIONS from './hotkeysDefinitions';
+import { findHotkeyAction } from './hotkeysDefinitions';
 import { isEditableTarget } from './hotkeysEvents';
 import DeleteAnnotationDialog, { annotationTitle } from '../DeleteAnnotationDialog';
 
@@ -35,7 +35,7 @@ export default function HotkeysListener() {
       // The confirmation dialog handles its own keys (Escape cancels it).
       if (pendingDeleteRef.current) return;
       if (isEditableTarget(e.target)) return;
-      const match = Object.values(HOTKEY_ACTIONS).find((h) => h.keys.includes(e.key));
+      const match = findHotkeyAction(e);
       if (!match) return;
 
       const state = store.getState();
@@ -45,8 +45,7 @@ export default function HotkeysListener() {
       const config = getConfig(state);
       if (config?.annotation?.readonly) return;
 
-      e.preventDefault();
-      match.handler({
+      const handled = match.handler({
         config,
         confirmDelete: (annotation, performDelete) => setPendingDelete({
           performDelete,
@@ -56,6 +55,7 @@ export default function HotkeysListener() {
         state,
         windowId,
       });
+      if (handled !== false) e.preventDefault();
     };
 
     activeHandler = handler;
