@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import Typography from '@mui/material/Typography';
 import React from 'react';
 import { ANONYMOUS_USER } from '../annotationAdapter/LocalStorageAdapter';
+import creatorName from '../creatorName';
 
 export const TOOLTIP_MODE = 'tooltip';
 export const SECTION_MODE = 'section';
@@ -25,12 +26,14 @@ function WhoAndWhenFormSection({
   displayMode,
   t,
 }) {
-  if (!creator || !creationDate) {
+  const creatorText = creatorName(creator);
+  const lastEditorText = creatorName(lastEditor);
+  if (!creatorText || !creationDate) {
     return null;
   }
 
-  const creatorToDisplay = creator !== ANONYMOUS_USER ? creator : t('anonymous');
-  const lastEditorToDisplay = lastEditor !== ANONYMOUS_USER ? lastEditor : t('anonymous');
+  const creatorToDisplay = creatorText !== ANONYMOUS_USER ? creatorText : t('anonymous');
+  const lastEditorToDisplay = lastEditorText !== ANONYMOUS_USER ? lastEditorText : t('anonymous');
 
   return (
     <>
@@ -55,7 +58,7 @@ function WhoAndWhenFormSection({
         })}
       </Typography>
       {
-        (lastSavedDate && lastEditor) && (
+        (lastSavedDate && lastEditorText) && (
           <Typography>
             {t('lastEditedByOn', {
               lastEditor: lastEditorToDisplay,
@@ -68,11 +71,17 @@ function WhoAndWhenFormSection({
   );
 }
 
+const agentPropType = PropTypes.oneOfType([
+  PropTypes.string,
+  PropTypes.object,
+  PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.object])),
+]);
+
 WhoAndWhenFormSection.propTypes = {
   creationDate: PropTypes.string.isRequired,
-  creator: PropTypes.string.isRequired,
+  creator: agentPropType.isRequired,
   displayMode: PropTypes.string.isRequired,
-  lastEditor: PropTypes.string.isRequired,
+  lastEditor: agentPropType.isRequired,
   lastSavedDate: PropTypes.string.isRequired,
   t: PropTypes.func.isRequired,
 };

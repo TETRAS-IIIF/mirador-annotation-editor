@@ -18,6 +18,7 @@ Entries types:
 - ADDED : Next / previous annotation of the visible canvases (J / K, and Previous / Next buttons under the annotation list), off while an editor is open
 - ADDED : Save and create next button in the editor footer
 - CHANGED : Enter saves only a note, text or tag annotation that has a target and some content, and otherwise says what is missing. The Save button is unchanged
+- FIXED : An annotation whose `creator` (or `lastEditor`) is an object such as `{ type: "Person", name: "…" }`, or an array, shows the name instead of "[object Object]"
 - FIXED : A key MAE uses no longer also acts in OpenSeadragon when its canvas has the focus (R rotating, F flipping, A panning, J/K changing page): MAE cancels OpenSeadragon's action through its `canvas-key` event. Keys MAE doesn't use in the current state (R without an open editor) still go to OpenSeadragon
 - CHANGED : Hotkeys no longer fire with Ctrl or Alt held (except their own Ctrl combinations), so Ctrl+V, Ctrl+A and the like keep their usual meaning
 
