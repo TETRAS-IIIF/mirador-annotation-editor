@@ -11,6 +11,10 @@ Entries types:
 
 ## [Unreleased]
 
+## [1.5.0]
+
+- FIXED : react-konva is kept on 19.2.x (`~19.2.7`). react-konva 19.3 is bundled in the published files and refuses React 19.2, which crashes a site still on React 19.2 at load
+- SECURITY : dompurify updated to 3.5.1, bundled in the published files (https://github.com/TETRAS-IIIF/mirador-annotation-editor/pull/285)
 - CHANGED : Same review words as Mirador Multi User. French: "Suggestion de l’IA" (was "Suggérée par l’IA"), "Modifier" (was "Éditer"), "Enregistrer" (was "Sauvegarder"). The drafts footer shows Accept all before Reject all, as every review view does. A test checks that every English string has a French one with the same {{variables}}
 - CHANGED : Clearer AI wording. A draft's badge in the annotation list and the editor banner say "Suggested by AI (<model>), not yet checked" (the model when known) instead of "DRAFT · AI" / "Suggested by <model>". A published annotation whose content records a reviewer (`reviewedBy`, with `lastReviewed`, as written by Mirador Multi User when a draft is accepted) shows "Suggested by AI (<model>) · Checked by <name>" under its text (just "Checked by <name>" without a `generator`)
 - ADDED : "Reject all" and "Accept all" in the drafts footer ask for confirmation first, in a dialog stating how many drafts they affect (Cancel is focused; Escape cancels). Single Accept / Reject are unchanged
@@ -24,17 +28,13 @@ Entries types:
 - FIXED : An annotation whose `creator` (or `lastEditor`) is an object such as `{ type: "Person", name: "…" }`, or an array, shows the name instead of "[object Object]"
 - FIXED : A key MAE uses no longer also acts in OpenSeadragon when its canvas has the focus (R rotating, F flipping, A panning, J/K changing page): MAE cancels OpenSeadragon's action through its `canvas-key` event. Keys MAE doesn't use in the current state (R without an open editor) still go to OpenSeadragon
 - CHANGED : Hotkeys no longer fire with Ctrl or Alt held (except their own Ctrl combinations), so Ctrl+V, Ctrl+A and the like keep their usual meaning
-
 - FIXED : The drafts footer ("N drafts, Reject all, Accept all") no longer covers the annotation list: it sits under the list, sticky at the bottom of the companion window with an opaque background. In a narrow window its text and buttons no longer wrap word by word (the buttons move to a second line together), and in book view it is shown once, under the last canvas
 - CHANGED : Draft actions in the annotation list sit inside the draft's own item, after its text: the item gets a left border and a light tint in the draft color, and Accept / Reject are check / cross icon buttons (tooltips "Accept (publish)" / "Reject (delete)", labels naming the annotation). They used to be a bar outside the item, below its divider, which read as belonging to the next annotation
 - ADDED : The demo marks annotations with `"x-status": "draft"` as drafts
 - FIXED : MUI 9: layout props (`alignItems`, `justifyContent`, `padding`) moved into `sx` in the draft actions, the annotation form header and footer, and the unsupported-media panel; they were reaching the DOM
 - FIXED : Hotkey hints in tooltips render as `<kbd>` (they rendered an unknown `<hotkey>` element)
 - FIXED : MUI 9: the overlay tool bar no longer passes Grid's legacy `item` / `xs` props, which reached the DOM. MUI 7 already ignored them, so the layout is unchanged
-
 - ADDED : Draft annotations (`annotations.draftMarker`): badge and Accept / Reject in the annotation list, Accept all / Reject all, editor banner; Save publishes a draft. Drafts without `maeData` open in the regular editor
-
-- FIXED : Compatibility with Mirador 4.3 / MUI 9 (#273). Drop the `@mui/system` peer dependency so the MUI version follows Mirador's (MUI 7 for Mirador 4.2.x, MUI 9 for Mirador 4.3+)
 - SECURITY : Sanitize comment-template HTML before rendering it in the merge-confirmation dialog (stored XSS) (#196)
 - ADDED : Ask for confirmation before deleting an annotation, from the Delete/Backspace hotkey and the annotation list (#196)
 - ADDED : Export `convertIIIFAnnoToMaeData` from the package entry point (#196)
@@ -48,6 +48,10 @@ Entries types:
 - FIXED : `types` condition added to the package `exports` map (#196)
 - FIXED : Wrong `toolState` / `selectedShapeId` prop types (#196)
 - REMOVED : Unused `AdvancedAnnotationEditor` component (#196)
+
+## [1.4.1]
+
+- FIXED : Compatibility with Mirador 4.3 / MUI 9 (#273). Drop the `@mui/system` peer dependency so the MUI version follows Mirador's (MUI 7 for Mirador 4.2.x, MUI 9 for Mirador 4.3+)
 
 ## [1.3.3 ]
 
