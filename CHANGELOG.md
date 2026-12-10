@@ -11,6 +11,16 @@ Entries types:
 
 ## [Unreleased]
 
+- ADDED : Tool keys in the annotation editor: V select, R rectangle, C circle (ellipse in the drawing mode), P polygon, F freehand, T text. Each tool button shows a label under its icon and its key in the tooltip. Keys are ignored while typing in a field
+- ADDED : Freehand tool button. FIXED : freehand drawing, which failed on the first mouse move
+- ADDED : Undo / redo of drawing changes (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and Undo / Redo buttons), up to 50 steps
+- ADDED : Duplicate the selected shape (Ctrl+D or the Duplicate button), and Duplicate annotation in the annotation list
+- ADDED : Next / previous annotation of the visible canvases (J / K, and Previous / Next buttons under the annotation list), off while an editor is open
+- ADDED : Save and create next button in the editor footer
+- CHANGED : Enter saves only a note, text or tag annotation that has a target and some content, and otherwise says what is missing. The Save button is unchanged
+- FIXED : A key MAE uses no longer also acts in OpenSeadragon when its canvas has the focus (R rotating, F flipping, A panning, J/K changing page): MAE cancels OpenSeadragon's action through its `canvas-key` event. Keys MAE doesn't use in the current state (R without an open editor) still go to OpenSeadragon
+- CHANGED : Hotkeys no longer fire with Ctrl or Alt held (except their own Ctrl combinations), so Ctrl+V, Ctrl+A and the like keep their usual meaning
+
 - FIXED : The drafts footer ("N drafts, Reject all, Accept all") no longer covers the annotation list: it sits under the list, sticky at the bottom of the companion window with an opaque background. In a narrow window its text and buttons no longer wrap word by word (the buttons move to a second line together), and in book view it is shown once, under the last canvas
 - CHANGED : Draft actions in the annotation list sit inside the draft's own item, after its text: the item gets a left border and a light tint in the draft color, and Accept / Reject are check / cross icon buttons (tooltips "Accept (publish)" / "Reject (delete)", labels naming the annotation). They used to be a bar outside the item, below its divider, which read as belonging to the next annotation
 - ADDED : The demo marks annotations with `"x-status": "draft"` as drafts

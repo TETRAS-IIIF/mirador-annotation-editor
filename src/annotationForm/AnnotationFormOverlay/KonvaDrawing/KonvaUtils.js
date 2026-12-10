@@ -1,4 +1,5 @@
 import { exportStageSVG } from 'react-konva-to-svg';
+import { v4 as uuidv4 } from 'uuid';
 
 /**
  * Get the Konva stage associated with the windowId
@@ -225,6 +226,64 @@ export function isShapesTool(activeTool) {
   // Find if active tool in the list of overlay tools. I want a boolean in return
   return Object.values(SHAPES_TOOL)
     .find((tool) => tool === activeTool);
+}
+
+/** The tools each canvas mode's toolbar offers, and so the tool keys it accepts */
+export const TOOLS_BY_MODE = {
+  [KONVA_MODE.DRAW]: [
+    OVERLAY_TOOL.EDIT, OVERLAY_TOOL.TEXT, SHAPES_TOOL.RECTANGLE, SHAPES_TOOL.ELLIPSE,
+    SHAPES_TOOL.POLYGON, SHAPES_TOOL.FREEHAND, SHAPES_TOOL.ARROW,
+  ],
+  [KONVA_MODE.IMAGE]: [OVERLAY_TOOL.EDIT, OVERLAY_TOOL.IMAGE],
+  [KONVA_MODE.TARGET]: [
+    OVERLAY_TOOL.EDIT, SHAPES_TOOL.RECTANGLE, SHAPES_TOOL.CIRCLE, SHAPES_TOOL.POLYGON,
+    SHAPES_TOOL.FREEHAND,
+  ],
+};
+
+/**
+ * The tool a tool key picks in a canvas mode, or null when that mode has no such tool.
+ * The circle key draws an ellipse where the toolbar offers ellipses instead of circles.
+ */
+export function resolveToolForMode(tool, displayMode) {
+  const available = TOOLS_BY_MODE[displayMode] ?? [];
+  if (available.includes(tool)) return tool;
+  if (tool === SHAPES_TOOL.CIRCLE && available.includes(SHAPES_TOOL.ELLIPSE)) {
+    return SHAPES_TOOL.ELLIPSE;
+  }
+  return null;
+}
+
+/** A freehand shape with its last stroke extended to (x, y); the shape is not mutated */
+export function extendFreehandStroke(shape, x, y) {
+  const lines = shape.lines ?? [];
+  if (lines.length === 0) {
+    return {
+      ...shape,
+      lines: [{
+        points: [x, y], stroke: shape.stroke, strokeWidth: shape.strokeWidth, x: 0, y: 0,
+      }],
+    };
+  }
+  const last = lines[lines.length - 1];
+  return {
+    ...shape,
+    lines: [...lines.slice(0, -1), { ...last, points: [...last.points, x, y] }],
+  };
+}
+
+/** How far a duplicated shape is moved from its original, so both stay visible */
+export const DUPLICATE_OFFSET = 20;
+
+/** A copy of a shape with a new id, moved by DUPLICATE_OFFSET */
+export function duplicateShape(shape, offset = DUPLICATE_OFFSET) {
+  const copy = JSON.parse(JSON.stringify(shape));
+  return {
+    ...copy,
+    id: uuidv4(),
+    x: (copy.x ?? 0) + offset,
+    y: (copy.y ?? 0) + offset,
+  };
 }
 
 /** Utils functions to convert string to object */

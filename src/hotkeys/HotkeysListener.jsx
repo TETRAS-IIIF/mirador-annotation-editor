@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
-import { getFocusedWindowId, getConfig } from 'mirador';
-import HOTKEY_ACTIONS from './hotkeysDefinitions';
+import { getFocusedWindowId, getConfig, OSDReferences } from 'mirador';
+import { findHotkeyAction } from './hotkeysDefinitions';
 import { isEditableTarget } from './hotkeysEvents';
+import { guardViewerKeys, isHandledByMae } from './osdKeyGuard';
 import DeleteAnnotationDialog, { annotationTitle } from '../DeleteAnnotationDialog';
 
-// Track the active handler so we can always clean up correctly,
-// even if React unmounts/remounts due to error boundaries.
-let activeHandler = null;
+// Track the active listeners so we can always clean up correctly, even if React
+// unmounts/remounts due to error boundaries, or mounts one listener per window:
+// only the last mounted one listens.
+let activeCleanup = null;
 
 /**
  * Registers a global keydown listener.
@@ -25,28 +27,21 @@ export default function HotkeysListener() {
   useEffect(() => {
     // Remove any stale listener left from a previous mount
     // (e.g. after an error boundary re-creation)
-    if (activeHandler) {
-      document.removeEventListener('keydown', activeHandler);
-      activeHandler = null;
-    }
+    activeCleanup?.();
 
-    /** Handler for keydown events */
-    const handler = (e) => {
+    /** Run the hotkey of a keydown for a window; whether it was used */
+    const runHotkey = (e, windowId) => {
       // The confirmation dialog handles its own keys (Escape cancels it).
-      if (pendingDeleteRef.current) return;
-      if (isEditableTarget(e.target)) return;
-      const match = Object.values(HOTKEY_ACTIONS).find((h) => h.keys.includes(e.key));
-      if (!match) return;
+      if (pendingDeleteRef.current) return false;
+      if (isEditableTarget(e.target)) return false;
+      const match = findHotkeyAction(e);
+      if (!match || !windowId) return false;
 
       const state = store.getState();
-      const windowId = getFocusedWindowId(state);
-      if (!windowId) return;
-
       const config = getConfig(state);
-      if (config?.annotation?.readonly) return;
+      if (config?.annotation?.readonly) return false;
 
-      e.preventDefault();
-      match.handler({
+      const handled = match.handler({
         config,
         confirmDelete: (annotation, performDelete) => setPendingDelete({
           performDelete,
@@ -56,16 +51,44 @@ export default function HotkeysListener() {
         state,
         windowId,
       });
+      if (handled === false) return false;
+      e.preventDefault();
+      return true;
     };
 
-    activeHandler = handler;
-    document.addEventListener('keydown', handler);
-    return () => {
-      document.removeEventListener('keydown', handler);
-      if (activeHandler === handler) {
-        activeHandler = null;
-      }
+    /** Handler for keydown events */
+    const handler = (e) => {
+      // Already run from OpenSeadragon's canvas-key (see osdKeyGuard)
+      if (isHandledByMae(e)) return;
+      runHotkey(e, getFocusedWindowId(store.getState()));
     };
+
+    // Keys typed with an OpenSeadragon canvas focused reach its own handler first: guard
+    // every viewer, so a key MAE uses doesn't also rotate, flip or pan the image.
+    const guarded = new Map();
+    /** Guard the viewers not guarded yet */
+    const guardViewers = () => {
+      Object.keys(store.getState().windows ?? {}).forEach((windowId) => {
+        const viewer = OSDReferences?.get(windowId)?.current;
+        if (!viewer || typeof viewer.addHandler !== 'function' || guarded.has(viewer)) return;
+        guarded.set(viewer, guardViewerKeys(viewer, windowId, runHotkey));
+      });
+    };
+    guardViewers();
+    // The canvas must have the focus to get keys: guard on focus, whenever a viewer appeared
+    document.addEventListener('focusin', guardViewers);
+
+    document.addEventListener('keydown', handler);
+    /** Remove this mount's listeners */
+    const cleanup = () => {
+      document.removeEventListener('focusin', guardViewers);
+      guarded.forEach((unguard) => unguard());
+      guarded.clear();
+      document.removeEventListener('keydown', handler);
+      if (activeCleanup === cleanup) activeCleanup = null;
+    };
+    activeCleanup = cleanup;
+    return cleanup;
   }, [store]);
 
   return (
