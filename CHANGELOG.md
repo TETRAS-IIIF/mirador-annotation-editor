@@ -11,6 +11,7 @@ Entries types:
 
 ## [Unreleased]
 
+- CHANGED : Same review words as Mirador Multi User. French: "Suggestion de l’IA" (was "Suggérée par l’IA"), "Modifier" (was "Éditer"), "Enregistrer" (was "Sauvegarder"). The drafts footer shows Accept all before Reject all, as every review view does. A test checks that every English string has a French one with the same {{variables}}
 - CHANGED : Clearer AI wording. A draft's badge in the annotation list and the editor banner say "Suggested by AI (<model>), not yet checked" (the model when known) instead of "DRAFT · AI" / "Suggested by <model>". A published annotation whose content records a reviewer (`reviewedBy`, with `lastReviewed`, as written by Mirador Multi User when a draft is accepted) shows "Suggested by AI (<model>) · Checked by <name>" under its text (just "Checked by <name>" without a `generator`)
 - ADDED : "Reject all" and "Accept all" in the drafts footer ask for confirmation first, in a dialog stating how many drafts they affect (Cancel is focused; Escape cancels). Single Accept / Reject are unchanged
 - ADDED : Tool keys in the annotation editor: V select, R rectangle, C circle (ellipse in the drawing mode), P polygon, F freehand, T text. Each tool button shows a label under its icon and its key in the tooltip. Keys are ignored while typing in a field
