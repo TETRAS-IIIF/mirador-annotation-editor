@@ -18,7 +18,7 @@ import '../custom.css';
 import UnsupportedMedia from './UnsupportedMedia';
 import AnnotationEditorContext from './AnnotationEditorContext';
 import {
-  draftProvenance, getDraftMarker, isDraft, withoutDraftMarker,
+  draftLabel, draftProvenance, getDraftMarker, isDraft, withoutDraftMarker,
 } from '../draftUtils';
 
 /**
@@ -261,8 +261,8 @@ function AnnotationForm(
                   )}
                 >
                   {(() => {
-                    const { model, batch } = draftProvenance(annotation, draftMarker);
-                    const by = model ? t('draft_suggested_by', { model }) : t('draft_suggested');
+                    const { batch } = draftProvenance(annotation, draftMarker);
+                    const by = draftLabel(t, annotation, draftMarker);
                     return `${by}${batch !== null && batch !== undefined ? ` · ${t('draft_batch', { batch })}` : ''}. ${t('draft_save_publishes')}`;
                   })()}
                 </Alert>

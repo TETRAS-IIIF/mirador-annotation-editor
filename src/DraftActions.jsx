@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Button, Chip, IconButton, Stack, Tooltip, Typography,
+  Button, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
+  IconButton, Stack, Tooltip, Typography,
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import { useTranslation } from 'react-i18next';
-import { acceptDraft, draftExcerpt } from './draftUtils';
+import { acceptDraft, draftExcerpt, draftLabel } from './draftUtils';
 
 /**
  * Badge and Accept / Reject icon buttons shown at the bottom of a draft, inside its
@@ -44,7 +45,15 @@ export function DraftItemActions({
       sx={{ alignItems: 'center', mt: 0.5 }}
       data-testid="draft-actions"
     >
-      <Chip size="small" color="warning" variant="outlined" label={t('draft_badge')} />
+      <Chip
+        size="small"
+        color="warning"
+        variant="outlined"
+        label={draftLabel(t, annotation, marker)}
+        data-testid="draft-badge"
+        // Long model names wrap instead of being cut off.
+        sx={{ '& .MuiChip-label': { whiteSpace: 'normal' }, height: 'auto', minHeight: 24 }}
+      />
       <span style={{ flexGrow: 1 }} />
       <Tooltip title={t('draft_accept_tooltip')}>
         <span>
@@ -87,7 +96,57 @@ DraftItemActions.propTypes = {
 };
 
 /**
- * "N drafts [Reject all] [Accept all]" under the annotation list.
+ * Asks before a bulk action on drafts, stating how many annotations it affects.
+ * `action` is 'accept' or 'reject'.
+ */
+export function DraftsBulkConfirmDialog({
+  action, count, onCancel, onConfirm, open,
+}) {
+  const { t } = useTranslation();
+  const reject = action === 'reject';
+  return (
+    <Dialog
+      aria-describedby="drafts-bulk-dialog-content"
+      aria-labelledby="drafts-bulk-dialog-title"
+      fullWidth
+      maxWidth="sm"
+      onClose={onCancel}
+      open={open}
+    >
+      <DialogTitle id="drafts-bulk-dialog-title">
+        {t(reject ? 'reject_all_confirm_title' : 'accept_all_confirm_title', { count })}
+      </DialogTitle>
+      <DialogContent>
+        <DialogContentText id="drafts-bulk-dialog-content" color="inherit">
+          {t(reject ? 'reject_all_confirm_content' : 'accept_all_confirm_content', { count })}
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        {/* Focused first, so a stray Enter/Space changes nothing. */}
+        <Button autoFocus onClick={onCancel}>{t('cancel')}</Button>
+        <Button
+          color={reject ? 'error' : 'primary'}
+          onClick={onConfirm}
+          variant="contained"
+        >
+          {t(reject ? 'reject_all' : 'accept_all')}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+DraftsBulkConfirmDialog.propTypes = {
+  action: PropTypes.oneOf(['accept', 'reject']).isRequired,
+  count: PropTypes.number.isRequired,
+  onCancel: PropTypes.func.isRequired,
+  onConfirm: PropTypes.func.isRequired,
+  open: PropTypes.bool.isRequired,
+};
+
+/**
+ * "N drafts [Reject all] [Accept all]" under the annotation list. Both bulk buttons ask
+ * for confirmation first.
  *
  * Sticky at the bottom of the companion window's scroll area, with an opaque background,
  * so it never covers list items. In a narrow window the buttons move to a second line
@@ -96,10 +155,20 @@ DraftItemActions.propTypes = {
 export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  // The bulk action to confirm. Kept after closing, so the dialog text doesn't change while
+  // it fades out.
+  const [dialog, setDialog] = useState({ action: 'accept', open: false });
   if (count === 0) return null;
 
-  /** Disables the buttons while the action runs. */
-  const run = (action) => async () => {
+  /** Opens the confirmation for `action`. */
+  const ask = (action) => () => setDialog({ action, open: true });
+  /** Closes the confirmation. */
+  const close = () => setDialog((previous) => ({ ...previous, open: false }));
+
+  /** Runs the confirmed action, with the buttons disabled meanwhile. */
+  const confirm = async () => {
+    const action = dialog.action === 'reject' ? onRejectAll : onAcceptAll;
+    close();
     setBusy(true);
     try {
       await action();
@@ -137,7 +206,7 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
           size="small"
           color="inherit"
           disabled={busy}
-          onClick={run(onRejectAll)}
+          onClick={ask('reject')}
           startIcon={<CloseIcon />}
           sx={noWrap}
         >
@@ -147,13 +216,20 @@ export function DraftsFooter({ count, onAcceptAll, onRejectAll }) {
           size="small"
           variant="contained"
           disabled={busy}
-          onClick={run(onAcceptAll)}
+          onClick={ask('accept')}
           startIcon={<CheckIcon />}
           sx={noWrap}
         >
           {t('accept_all')}
         </Button>
       </Stack>
+      <DraftsBulkConfirmDialog
+        action={dialog.action}
+        count={count}
+        onCancel={close}
+        onConfirm={confirm}
+        open={dialog.open}
+      />
     </Stack>
   );
 }

@@ -9,7 +9,7 @@ import ToggleButton from '@mui/material/ToggleButton';
 import SettingsIcon from '@mui/icons-material/Settings';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import flatten from 'lodash/flatten';
-import { Tooltip } from '@mui/material';
+import { Tooltip, Typography } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import InfoIcon from '@mui/icons-material/Info';
@@ -18,7 +18,7 @@ import DeleteAnnotationDialog, { annotationTitle } from './DeleteAnnotationDialo
 import creatorName from './creatorName';
 import WhoAndWhenFormSection, { TOOLTIP_MODE } from './annotationForm/WhoAndWhenFormSection';
 import HotkeyTooltip from "./hotkeys/HotkeyTooltip";
-import { getDraftMarker, isDraft } from './draftUtils';
+import { getDraftMarker, isDraft, reviewLabel } from './draftUtils';
 import { DraftItemActions } from './DraftActions';
 import duplicateAnnotation from './duplicateAnnotation';
 
@@ -165,6 +165,21 @@ const CanvasListItem = forwardRef((props, ref) => {
     />
   );
 
+  // A published annotation that someone checked (e.g. an accepted AI suggestion) says who.
+  const review = !draft && reviewLabel(t, annotationData);
+  const reviewLine = review && (
+    <Typography
+      component="div"
+      variant="caption"
+      color="text.secondary"
+      data-testid="annotation-review"
+      sx={{ mt: 0.5 }}
+    >
+      {review}
+    </Typography>
+  );
+  const footer = draftActions || reviewLine;
+
   return (
     <div
       onMouseEnter={() => setIsHovering(true)}
@@ -279,11 +294,12 @@ const CanvasListItem = forwardRef((props, ref) => {
       />
       {/* eslint-disable-next-line react/jsx-props-no-spreading, react/prop-types */}
       <li {...props} style={draftActions ? draftItemStyle(theme, props.style) : props.style}>
-        {draftActions ? (
-          // The list item is a row: stack the text and the draft actions so they read as one.
+        {footer ? (
+          // The list item is a row: stack the text and the draft actions (or the reviewer)
+          // so they read as one.
           <div style={{ minWidth: 0, width: '100%' }}>
             {props.children}
-            {draftActions}
+            {footer}
           </div>
         ) : props.children}
       </li>

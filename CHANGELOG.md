@@ -11,6 +11,8 @@ Entries types:
 
 ## [Unreleased]
 
+- CHANGED : Clearer AI wording. A draft's badge in the annotation list and the editor banner say "Suggested by AI (<model>), not yet checked" (the model when known) instead of "DRAFT · AI" / "Suggested by <model>". A published annotation whose content records a reviewer (`reviewedBy`, with `lastReviewed`, as written by Mirador Multi User when a draft is accepted) shows "Suggested by AI (<model>) · Checked by <name>" under its text (just "Checked by <name>" without a `generator`)
+- ADDED : "Reject all" and "Accept all" in the drafts footer ask for confirmation first, in a dialog stating how many drafts they affect (Cancel is focused; Escape cancels). Single Accept / Reject are unchanged
 - ADDED : Tool keys in the annotation editor: V select, R rectangle, C circle (ellipse in the drawing mode), P polygon, F freehand, T text. Each tool button shows a label under its icon and its key in the tooltip. Keys are ignored while typing in a field
 - ADDED : Freehand tool button. FIXED : freehand drawing, which failed on the first mouse move
 - ADDED : Undo / redo of drawing changes (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and Undo / Redo buttons), up to 50 steps

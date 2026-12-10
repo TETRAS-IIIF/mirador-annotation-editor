@@ -1,5 +1,6 @@
 import { convertIIIFAnnoToMaeData } from './IIIFUtils';
 import { annotationTitle } from './DeleteAnnotationDialog';
+import creatorName from './creatorName';
 
 /**
  * Draft annotations: suggestions waiting for review (e.g. written by an
@@ -55,6 +56,39 @@ export function draftProvenance(annotation, marker) {
     batch: marker?.batchProperty ? annotation?.[marker.batchProperty] ?? null : null,
     model: (marker?.modelProperty && annotation?.[marker.modelProperty]) || generatorName || null,
   };
+}
+
+/** Plain-words label of a draft: "Suggested by AI (<model>), not yet checked". */
+export function draftLabel(t, annotation, marker) {
+  const { model } = draftProvenance(annotation, marker);
+  return model ? t('draft_badge_model', { model }) : t('draft_badge');
+}
+
+/**
+ * Reviewer of a published annotation: the W3C content keeps who checked it
+ * (`reviewedBy`, a name or an agent object, plus `lastReviewed`) when it was
+ * accepted from a draft. Returns null when nobody is recorded.
+ */
+export function reviewInfo(annotation) {
+  const reviewer = creatorName(annotation?.reviewedBy);
+  if (!reviewer) return null;
+  const generator = annotation?.generator;
+  return {
+    date: annotation.lastReviewed ?? null,
+    fromAi: !!generator,
+    model: creatorName(generator) || null,
+    reviewer,
+  };
+}
+
+/** "Suggested by AI (<model>) · Checked by <name>", or "Checked by <name>" alone. */
+export function reviewLabel(t, annotation) {
+  const review = reviewInfo(annotation);
+  if (!review) return null;
+  const checked = t('checked_by', { name: review.reviewer });
+  if (!review.fromAi) return checked;
+  const suggested = review.model ? t('suggested_by_ai_model', { model: review.model }) : t('suggested_by_ai');
+  return `${suggested} · ${checked}`;
 }
 
 /**
