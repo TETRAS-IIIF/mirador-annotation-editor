@@ -97,7 +97,12 @@ describe('Duplicate annotation in the list', () => {
   });
 });
 
-const playerReferences = { getContainer: () => null, getScale: () => 1, media: { current: null } };
+const playerReferences = {
+  getContainer: () => null,
+  getOverlayGeometry: () => undefined,
+  getScale: () => 1,
+  media: { current: null },
+};
 
 describe('Duplicate shape in the editor', () => {
   it('adds a copy of the selected shape with Ctrl+D and the button', async () => {

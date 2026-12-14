@@ -70,6 +70,7 @@ describe('drawingHistory', () => {
 describe('TargetSpatialInput undo/redo', () => {
   const playerReferences = {
     getContainer: () => null,
+    getOverlayGeometry: () => undefined,
     getScale: () => 1,
     media: { current: null },
   };
