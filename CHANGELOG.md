@@ -11,6 +11,8 @@ Entries types:
 
 ## [Unreleased]
 
+- FIXED : Saving an annotation edited with the multiple-body editor keeps the bodies the editor doesn't manage (an `assessing` note, `linking` sources, a second text body, ...). They used to be dropped, as `body` was rebuilt from the text body and tags only. The text body and tags come first, then the kept bodies in their original order (https://github.com/TETRAS-IIIF/mmu-agents-backend/issues/43)
+
 ## [1.5.0]
 
 - FIXED : react-konva is kept on 19.2.x (`~19.2.7`). react-konva 19.3 is bundled in the published files and refuses React 19.2, which crashes a site still on React 19.2 at load
