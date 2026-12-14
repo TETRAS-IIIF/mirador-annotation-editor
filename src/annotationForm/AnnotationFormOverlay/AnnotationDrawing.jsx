@@ -28,22 +28,38 @@ export default function AnnotationDrawing(
     windowId,
   },
 ) {
-  // const width = playerReferences.getMediaTrueWidth();
-
   const [isDrawing, setIsDrawing] = useState(false);
   const [isResizing, setIsResizing] = useState(false);
+  // Where the canvas is on screen. Kept in state so a pan, which leaves the scale unchanged,
+  // still moves the drawing area.
+  const [geometry, setGeometry] = useState(() => playerReferences.getOverlayGeometry());
 
   useEffect(() => {
+    /** Read the canvas position again, re-rendering only when it moved */
+    const updateGeometry = () => {
+      const next = playerReferences.getOverlayGeometry();
+      setGeometry((prev) => (
+        prev && next && prev.x === next.x && prev.y === next.y
+        && prev.width === next.width && prev.height === next.height
+          ? prev : next
+      ));
+    };
     const viewer = playerReferences.media?.current;
+    updateGeometry();
     if (viewer && typeof viewer.addHandler === 'function') {
-      /** Update scale on viewer animation and resize events */
-      const onViewportChange = () => updateScale();
+      /** Update scale and position on viewer animation and resize events */
+      const onViewportChange = () => {
+        updateScale();
+        updateGeometry();
+      };
       viewer.addHandler('animation', onViewportChange);
       viewer.addHandler('resize', onViewportChange);
+      viewer.addHandler('add-item', onViewportChange);
       updateScale();
       return () => {
         viewer.removeHandler('animation', onViewportChange);
         viewer.removeHandler('resize', onViewportChange);
+        viewer.removeHandler('add-item', onViewportChange);
       };
     }
     updateScale();
@@ -641,17 +657,17 @@ export default function AnnotationDrawing(
   /** */
   const drawKonvas = () => (
     <Stage
-      width={playerReferences.getDisplayedMediaWidth()}
-      height={playerReferences.getDisplayedMediaHeight()}
+      width={geometry.width}
+      height={geometry.height}
       style={{
         cursor: getCursorStyle(toolState.activeTool),
         height: 'auto',
-        left: playerReferences.getImagePosition().x,
+        left: geometry.x,
         objectFit: 'contain',
         overflow: 'clip',
         overflowClipMargin: 'content-box',
         position: 'absolute',
-        top: playerReferences.getImagePosition().y,
+        top: geometry.y,
       }}
       onMouseDown={handleMouseDown}
       onMouseUp={handleMouseUp}
@@ -678,7 +694,7 @@ export default function AnnotationDrawing(
    * Return
    **************************** */
   const container = playerReferences.getContainer();
-  if (container) {
+  if (container && geometry) {
     return ReactDOM.createPortal(drawKonvas(), container);
   }
   // eslint-disable-next-line react/jsx-no-useless-fragment
