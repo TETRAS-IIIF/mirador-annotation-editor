@@ -22,6 +22,8 @@ const config = {
     tagsSuggestions: ['Mirador', 'Awesome', 'Viewer', 'IIIF', 'Template'],
   },
   annotations: {
+    // Annotations with `"x-status": "draft"` are listed as drafts to review.
+    draftMarker: { property: 'x-status', value: 'draft' },
     htmlSanitizationRuleSet: 'liberal',
   },
   catalog: manifestsCatalog,

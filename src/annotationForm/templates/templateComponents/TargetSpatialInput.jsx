@@ -11,8 +11,19 @@ import AnnotationDrawing from '../../AnnotationFormOverlay/AnnotationDrawing';
 import { TARGET_TOOL_STATE, TARGET_VIEW } from '../../AnnotationFormUtils';
 import { getContextParams } from '../../../contextParams';
 import AnnotationFormOverlay from '../../AnnotationFormOverlay/AnnotationFormOverlay';
-import { KONVA_MODE, OVERLAY_TOOL } from '../../AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
-import { MAE_DELETE_SHAPE_EVENT } from '../../../hotkeys/hotkeysEvents';
+import {
+  duplicateShape, KONVA_MODE, OVERLAY_TOOL,
+} from '../../AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
+import {
+  MAE_DELETE_SHAPE_EVENT, MAE_DUPLICATE_SHAPE_EVENT, MAE_REDO_EVENT, MAE_UNDO_EVENT,
+} from '../../../hotkeys/hotkeysEvents';
+import DrawingActions from '../../AnnotationFormOverlay/DrawingActions';
+import {
+  canRedo, canUndo, createDrawingHistory, presentShapes, recordShapes, redoHistory, undoHistory,
+} from '../../AnnotationFormOverlay/KonvaDrawing/drawingHistory';
+
+/** Quiet time after which a drawing change is recorded for undo */
+export const HISTORY_SETTLE_MS = 300;
 
 /**
  * TargetSpatialInput - Target spatial input component
@@ -82,6 +93,70 @@ export function TargetSpatialInput({
 
   const drawingStateRef = useRef(drawingState);
   drawingStateRef.current = drawingState;
+
+  // Undo/redo. A change is recorded once the drawing settles (not on every mouse move of a
+  // drag or a resize), and never while a shape is still being drawn.
+  const [history, setHistory] = useState(() => createDrawingHistory(drawingState.shapes));
+  const historyRef = useRef(history);
+  historyRef.current = history;
+
+  useEffect(() => {
+    if (drawingState.isDrawing) return undefined;
+    const timer = setTimeout(() => {
+      setHistory((h) => recordShapes(h, drawingStateRef.current.shapes));
+    }, HISTORY_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [drawingState]);
+
+  /** Apply an undo or a redo step to the drawing */
+  const travel = useCallback((step) => {
+    const { current } = drawingStateRef;
+    if (current.isDrawing) {
+      // Drop the shape being drawn: back to the last recorded state
+      setDrawingState((prev) => ({
+        ...prev, currentShape: null, isDrawing: false, shapes: presentShapes(historyRef.current),
+      }));
+      return;
+    }
+    // Record a change still waiting for the drawing to settle, so it can be undone too
+    const result = step(recordShapes(historyRef.current, current.shapes));
+    if (!result) return;
+    historyRef.current = result.history;
+    setHistory(result.history);
+    setDrawingState((prev) => ({
+      ...prev, currentShape: null, isDrawing: false, shapes: result.shapes,
+    }));
+  }, []);
+  const undo = useCallback(() => travel(undoHistory), [travel]);
+  const redo = useCallback(() => travel(redoHistory), [travel]);
+
+  /** Add a copy of the selected shape, next to it, and select the copy */
+  const duplicate = useCallback(() => {
+    const { currentShape, isDrawing } = drawingStateRef.current;
+    if (!currentShape || isDrawing) return;
+    const copy = duplicateShape(currentShape);
+    setDrawingState((prev) => ({ ...prev, currentShape: copy, shapes: [...prev.shapes, copy] }));
+  }, []);
+
+  useEffect(() => {
+    /** Undo / redo asked by a hotkey for this window */
+    const listen = (action) => (event) => {
+      const target = event.detail?.windowId;
+      if (target && target !== windowId) return;
+      action();
+    };
+    const onUndo = listen(undo);
+    const onRedo = listen(redo);
+    const onDuplicate = listen(duplicate);
+    document.addEventListener(MAE_UNDO_EVENT, onUndo);
+    document.addEventListener(MAE_REDO_EVENT, onRedo);
+    document.addEventListener(MAE_DUPLICATE_SHAPE_EVENT, onDuplicate);
+    return () => {
+      document.removeEventListener(MAE_UNDO_EVENT, onUndo);
+      document.removeEventListener(MAE_REDO_EVENT, onRedo);
+      document.removeEventListener(MAE_DUPLICATE_SHAPE_EVENT, onDuplicate);
+    };
+  }, [undo, redo, duplicate, windowId]);
 
   useEffect(() => {
     /** Action to delete shape when selected */
@@ -165,6 +240,17 @@ export function TargetSpatialInput({
             t={t}
             displayMode={KONVA_MODE.TARGET}
             updateCurrentShapeInShapes={updateCurrentShapeInShapes}
+            windowId={windowId}
+          />
+          <DrawingActions
+            canDuplicate={!!drawingState.currentShape && !drawingState.isDrawing}
+            canRedo={canRedo(history)}
+            canUndo={canUndo(history)
+              || recordShapes(history, drawingState.shapes) !== history}
+            onDuplicate={duplicate}
+            onRedo={redo}
+            onUndo={undo}
+            t={t}
           />
         </Grid>
       </Grid>

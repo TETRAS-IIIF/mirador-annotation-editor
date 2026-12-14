@@ -7,7 +7,9 @@ import { Stage } from 'react-konva';
 import { v4 as uuidv4 } from 'uuid';
 import ParentComponent from './KonvaDrawing/shapes/ParentComponent';
 import { isEditableTarget } from '../../hotkeys/hotkeysEvents';
-import { KONVA_MODE, OVERLAY_TOOL, SHAPES_TOOL } from './KonvaDrawing/KonvaUtils';
+import {
+  extendFreehandStroke, KONVA_MODE, OVERLAY_TOOL, SHAPES_TOOL,
+} from './KonvaDrawing/KonvaUtils';
 
 /** All the stuff to draw on the canvas */
 export default function AnnotationDrawing(
@@ -563,15 +565,9 @@ export default function AnnotationDrawing(
           });
           break;
         case SHAPES_TOOL.FREEHAND:
-          // eslint-disable-next-line react/prop-types
-          drawingState.lines.push({
-            points: [pos.x, pos.y, pos.x, pos.y],
-            stroke: toolState.strokeColor,
-            strokeWidth: toolState.strokeWidth,
-          });
-          updateCurrentShapeInShapes({
-            ...drawingState.currentShape,
-          });
+          updateCurrentShapeInShapes(
+            extendFreehandStroke(drawingState.currentShape, pos.x, pos.y),
+          );
           break;
         case SHAPES_TOOL.POLYGON:
           drawingState.currentShape.points.splice(-2, 2, pos.x, pos.y);

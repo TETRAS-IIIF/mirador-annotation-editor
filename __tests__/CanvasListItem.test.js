@@ -104,7 +104,9 @@ describe('CanvasListItem', () => {
 
     const buttons = screen.getAllByRole('button');
     expect(buttons.length)
-      .toBe(3);
+      .toBe(4);
+    expect(screen.getByRole('button', { name: /duplicate_annotation/i }))
+      .toBeInTheDocument();
     expect(screen.getByRole('button', { name: /metadata/i }))
       .toBeInTheDocument();
     expect(screen.getByRole('button', { name: /edit/i }))

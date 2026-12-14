@@ -1,5 +1,5 @@
 import React, {
-  useCallback, useEffect, useReducer, useRef, useState,
+  useCallback, useEffect, useMemo, useReducer, useRef, useState,
 } from 'react';
 import { ConnectedCompanionWindow } from 'mirador';
 import PropTypes from 'prop-types';
@@ -16,8 +16,9 @@ import AnnotationFormHeader from './AnnotationFormHeader';
 import AnnotationFormBody from './AnnotationFormBody';
 import '../custom.css';
 import UnsupportedMedia from './UnsupportedMedia';
+import AnnotationEditorContext from './AnnotationEditorContext';
 import {
-  draftProvenance, getDraftMarker, isDraft, withoutDraftMarker,
+  draftLabel, draftProvenance, getDraftMarker, isDraft, withoutDraftMarker,
 } from '../draftUtils';
 
 /**
@@ -25,6 +26,7 @@ import {
  * */
 function AnnotationForm(
   {
+    addAnnotationCreationCompanionWindow,
     annotation,
     canvases,
     closeCompanionWindow,
@@ -134,6 +136,12 @@ function AnnotationForm(
   const annotationRef = useRef(annotation);
   annotationRef.current = annotation;
 
+  // Set by "Save and create next": the save then opens a new, empty editor
+  const createNextRef = useRef(false);
+  const editorContext = useMemo(() => ({
+    requestCreateNext: () => { createNextRef.current = true; },
+  }), []);
+
   // useEffect(() => {
   //   /** Action when all annotation shapes have been deleted */
   //   const handleAnnotationEmpty = () => {
@@ -218,9 +226,12 @@ function AnnotationForm(
         );
       });
 
+    const createNext = createNextRef.current;
+    createNextRef.current = false;
     return Promise.all(promises)
       .then(() => {
         closeFormCompanionWindow();
+        if (createNext) addAnnotationCreationCompanionWindow();
       });
   };
   return (
@@ -250,8 +261,8 @@ function AnnotationForm(
                   )}
                 >
                   {(() => {
-                    const { model, batch } = draftProvenance(annotation, draftMarker);
-                    const by = model ? t('draft_suggested_by', { model }) : t('draft_suggested');
+                    const { batch } = draftProvenance(annotation, draftMarker);
+                    const by = draftLabel(t, annotation, draftMarker);
                     return `${by}${batch !== null && batch !== undefined ? ` · ${t('draft_batch', { batch })}` : ''}. ${t('draft_save_publishes')}`;
                   })()}
                 </Alert>
@@ -265,15 +276,17 @@ function AnnotationForm(
               />
             </Grid>
             <Grid>
-              <AnnotationFormBody
-                annotation={annotation}
-                canvases={canvases}
-                closeFormCompanionWindow={closeFormCompanionWindow}
-                playerReferences={playerReferences}
-                saveAnnotation={saveAnnotation}
-                templateType={templateType}
-                windowId={windowId}
-              />
+              <AnnotationEditorContext.Provider value={editorContext}>
+                <AnnotationFormBody
+                  annotation={annotation}
+                  canvases={canvases}
+                  closeFormCompanionWindow={closeFormCompanionWindow}
+                  playerReferences={playerReferences}
+                  saveAnnotation={saveAnnotation}
+                  templateType={templateType}
+                  windowId={windowId}
+                />
+              </AnnotationEditorContext.Provider>
             </Grid>
           </Grid>
         )}
@@ -282,6 +295,7 @@ function AnnotationForm(
 }
 
 AnnotationForm.propTypes = {
+  addAnnotationCreationCompanionWindow: PropTypes.func.isRequired,
   annotation: PropTypes.oneOfType([
     PropTypes.shape({
       body: PropTypes.shape({

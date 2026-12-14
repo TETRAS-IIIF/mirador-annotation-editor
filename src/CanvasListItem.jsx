@@ -4,20 +4,36 @@ import React, {
 import PropTypes from 'prop-types';
 import DeleteIcon from '@mui/icons-material/DeleteForever';
 import EditIcon from '@mui/icons-material/Edit';
+import DuplicateIcon from '@mui/icons-material/ContentCopy';
 import ToggleButton from '@mui/material/ToggleButton';
 import SettingsIcon from '@mui/icons-material/Settings';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import flatten from 'lodash/flatten';
-import { Tooltip } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { Tooltip, Typography } from '@mui/material';
+import { alpha, useTheme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
 import InfoIcon from '@mui/icons-material/Info';
 import AnnotationActionsContext from './AnnotationActionsContext';
 import DeleteAnnotationDialog, { annotationTitle } from './DeleteAnnotationDialog';
+import creatorName from './creatorName';
 import WhoAndWhenFormSection, { TOOLTIP_MODE } from './annotationForm/WhoAndWhenFormSection';
 import HotkeyTooltip from "./hotkeys/HotkeyTooltip";
-import { getDraftMarker, isDraft } from './draftUtils';
+import { getDraftMarker, isDraft, reviewLabel } from './draftUtils';
 import { DraftItemActions } from './DraftActions';
+import duplicateAnnotation from './duplicateAnnotation';
+
+/**
+ * A draft's list item: a left border and a light tint in the draft color, drawn over the
+ * hover / selected background, so the item and its Accept / Reject read as one block.
+ */
+const draftItemStyle = (theme, style) => {
+  const tint = alpha(theme.palette.warning.main, 0.08);
+  return {
+    ...style,
+    backgroundImage: `linear-gradient(${tint}, ${tint})`,
+    borderLeft: `4px solid ${theme.palette.warning.main}`,
+  };
+};
 
 // TODO missing TRAD
 const CanvasListItem = forwardRef((props, ref) => {
@@ -77,6 +93,17 @@ const CanvasListItem = forwardRef((props, ref) => {
         });
     });
   };
+  /** Save a copy of the annotation as a new annotation on the same canvas */
+  const handleDuplicate = () => {
+    if (!annotationData || !annotationCanvasId) return;
+    duplicateAnnotation(
+      annotationData,
+      annotationCanvasId,
+      context.storageAdapter,
+      context.receiveAnnotation,
+    );
+  };
+
   /**
    * Handles editing of an annotation.
    * @function handleEdit
@@ -125,6 +152,34 @@ const CanvasListItem = forwardRef((props, ref) => {
   // TODO perhaps M4 regression with props
   const { t } = useTranslation();
 
+  // Drafts get their badge and Accept / Reject inside their own list item.
+  const draftActions = draft && annotationCanvasId
+    && context.config?.annotation?.readonly !== true && (
+    <DraftItemActions
+      annotation={annotationData}
+      canvasId={annotationCanvasId}
+      language={context.config?.language}
+      marker={draftMarker}
+      receiveAnnotation={context.receiveAnnotation}
+      storageAdapter={context.storageAdapter}
+    />
+  );
+
+  // A published annotation that someone checked (e.g. an accepted AI suggestion) says who.
+  const review = !draft && reviewLabel(t, annotationData);
+  const reviewLine = review && (
+    <Typography
+      component="div"
+      variant="caption"
+      color="text.secondary"
+      data-testid="annotation-review"
+      sx={{ mt: 0.5 }}
+    >
+      {review}
+    </Typography>
+  );
+  const footer = draftActions || reviewLine;
+
   return (
     <div
       onMouseEnter={() => setIsHovering(true)}
@@ -161,7 +216,7 @@ const CanvasListItem = forwardRef((props, ref) => {
             </Tooltip>
             )}
 
-            {!!annotationData?.creator && (
+            {!!creatorName(annotationData?.creator) && (
             <Tooltip
               title={(
                 <WhoAndWhenFormSection
@@ -199,6 +254,18 @@ const CanvasListItem = forwardRef((props, ref) => {
                 </span>
               </Tooltip>,
 
+              <Tooltip title={t('duplicate_annotation')} key="duplicate">
+                <span>
+                  <ToggleButton
+                    aria-label={t('duplicate_annotation')}
+                    onClick={handleDuplicate}
+                    value="duplicate"
+                  >
+                    <DuplicateIcon />
+                  </ToggleButton>
+                </span>
+              </Tooltip>,
+
               <Tooltip title={<HotkeyTooltip label={t('deleteAnnotation')} action="delete" />} key="delete">
                 <span>
                   <ToggleButton
@@ -225,19 +292,17 @@ const CanvasListItem = forwardRef((props, ref) => {
         open={isConfirmingDelete}
         title={annotationTitle(annotationData, context.config?.language)}
       />
-      {/* eslint-disable-next-line react/jsx-props-no-spreading */}
-      <li {...props}>
-        {props.children}
+      {/* eslint-disable-next-line react/jsx-props-no-spreading, react/prop-types */}
+      <li {...props} style={draftActions ? draftItemStyle(theme, props.style) : props.style}>
+        {footer ? (
+          // The list item is a row: stack the text and the draft actions (or the reviewer)
+          // so they read as one.
+          <div style={{ minWidth: 0, width: '100%' }}>
+            {props.children}
+            {footer}
+          </div>
+        ) : props.children}
       </li>
-      {draft && annotationCanvasId && context.config?.annotation?.readonly !== true && (
-        <DraftItemActions
-          annotation={annotationData}
-          canvasId={annotationCanvasId}
-          marker={draftMarker}
-          receiveAnnotation={context.receiveAnnotation}
-          storageAdapter={context.storageAdapter}
-        />
-      )}
     </div>
   );
 });

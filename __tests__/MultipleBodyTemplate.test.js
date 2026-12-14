@@ -1,5 +1,5 @@
 import { convertMultipleBodyAnnotationToBeSaved } from '../src/annotationForm/templates/builtin/MultipleBodyTemplate';
-import { isEmptyValue } from '../src/IIIFUtils';
+import { applyMultipleBodyConversion, getBodiesNotManagedByEditor, isEmptyValue } from '../src/IIIFUtils';
 import { TARGET_TOOL_STATE } from '../src/annotationForm/AnnotationFormUtils';
 import { SHAPES_TOOL } from '../src/annotationForm/AnnotationFormOverlay/KonvaDrawing/KonvaUtils';
 
@@ -130,5 +130,98 @@ describe('convertMultipleBodyAnnotationToBeSaved', () => {
 
     expect(result.maeData.target.scale).toBe(2);
     expect(result.target).toBe('canvas1#xywh=10,20,30,40');
+  });
+});
+
+describe('bodies the editor does not manage', () => {
+  const ctx = { canvas: { id: 'canvas1' }, playerReferences, windowId: 'window1' };
+  const assessing = {
+    purpose: 'assessing', type: 'TextualBody', value: 'Uncertain: the date is a guess',
+  };
+  const source = {
+    format: 'text/html', id: 'https://example.org/page', label: 'Page title', purpose: 'linking', type: 'Text',
+  };
+
+  /** An annotation as stored, with a text body, a tag, an assessing note and a source */
+  const storedBody = () => ([
+    { purpose: 'describing', type: 'TextualBody', value: 'Original text' },
+    {
+      id: 'old-tag', purpose: 'tagging', type: 'TextualBody', value: 'old-tag',
+    },
+    structuredClone(assessing),
+    structuredClone(source),
+  ]);
+
+  /** The editor state MultipleBodyTemplate builds when it opens a stored annotation */
+  const openInEditor = (body) => {
+    const state = baseMultipleBodyState();
+    state.body = body;
+    state.maeData.textBody = body.find((b) => b.purpose === 'describing');
+    state.maeData.tags = body.filter((b) => b.purpose === 'tagging')
+      .map((tag) => ({ label: tag.value, value: tag.value }));
+    return state;
+  };
+
+  it('keeps the assessing and linking bodies after a save', async () => {
+    const result = await convertMultipleBodyAnnotationToBeSaved(openInEditor(storedBody()), ctx);
+
+    expect(result.body).toContainEqual(assessing);
+    expect(result.body).toContainEqual(source);
+  });
+
+  it('still updates the text and tags, managed bodies first, then the kept ones in their original order', async () => {
+    const state = openInEditor(storedBody());
+    state.maeData.textBody = { ...state.maeData.textBody, value: 'Edited text' };
+    state.maeData.tags = [{ label: 'new-tag', value: 'new-tag' }];
+
+    const result = await convertMultipleBodyAnnotationToBeSaved(state, ctx);
+
+    expect(result.body).toEqual([
+      { purpose: 'describing', type: 'TextualBody', value: 'Edited text' },
+      {
+        id: 'new-tag', purpose: 'tagging', type: 'TextualBody', value: 'new-tag',
+      },
+      assessing,
+      source,
+    ]);
+  });
+
+  it('does not duplicate kept bodies on repeated saves', async () => {
+    const first = await convertMultipleBodyAnnotationToBeSaved(openInEditor(storedBody()), ctx);
+    const second = await convertMultipleBodyAnnotationToBeSaved(openInEditor(first.body), ctx);
+    // Saving the same state twice in one editor session
+    const twice = applyMultipleBodyConversion(
+      applyMultipleBodyConversion(openInEditor(storedBody())),
+    );
+
+    expect(second.body).toEqual(first.body);
+    expect(twice.body).toEqual(first.body);
+    expect(second.body.filter((b) => b.purpose === 'assessing')).toHaveLength(1);
+    expect(second.body.filter((b) => b.purpose === 'linking')).toHaveLength(1);
+  });
+
+  it('keeps a second describing body and bodies without a purpose', () => {
+    const extraText = { purpose: 'describing', type: 'TextualBody', value: 'Second text' };
+    const noPurpose = { type: 'TextualBody', value: 'No purpose' };
+
+    expect(getBodiesNotManagedByEditor([
+      { purpose: 'describing', type: 'TextualBody', value: 'First' },
+      extraText,
+      { purpose: 'tagging', type: 'TextualBody', value: 't' },
+      noPurpose,
+    ])).toEqual([extraText, noPurpose]);
+    expect(getBodiesNotManagedByEditor(undefined)).toEqual([]);
+  });
+
+  it('ignores an empty placeholder body', async () => {
+    const state = baseMultipleBodyState();
+    state.body = {};
+
+    const result = await convertMultipleBodyAnnotationToBeSaved(state, ctx);
+
+    expect(result.body).toEqual([
+      { purpose: 'describing', type: 'TextualBody', value: 'Hello world' },
+    ]);
+    expect(getBodiesNotManagedByEditor([{}, source])).toEqual([source]);
   });
 });

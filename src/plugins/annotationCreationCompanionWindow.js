@@ -18,6 +18,10 @@ const mapDispatchToProps = (dispatch, {
   id,
   windowId,
 }) => ({
+  // Open a new, empty editor (Save and create next)
+  addAnnotationCreationCompanionWindow: () => dispatch(
+    actions.addCompanionWindow(windowId, { content: 'annotationCreation', position: 'right' }),
+  ),
   closeCompanionWindow: () => dispatch(
     removeCompanionWindowAction(windowId, id),
   ),
