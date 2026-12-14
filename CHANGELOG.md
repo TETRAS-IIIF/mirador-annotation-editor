@@ -11,6 +11,8 @@ Entries types:
 
 ## [Unreleased]
 
+## [1.5.1]
+
 - FIXED : Saving an annotation edited with the multiple-body editor keeps the bodies the editor doesn't manage (an `assessing` note, `linking` sources, a second text body, ...). They used to be dropped, as `body` was rebuilt from the text body and tags only. The text body and tags come first, then the kept bodies in their original order (https://github.com/TETRAS-IIIF/mmu-agents-backend/issues/43)
 
 ## [1.5.0]
