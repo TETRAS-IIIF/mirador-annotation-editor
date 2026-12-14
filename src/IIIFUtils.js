@@ -560,7 +560,8 @@ export const getBodiesNotManagedByEditor = (body) => {
   const bodies = Array.isArray(body) ? body : [body];
   let textBodySeen = false;
   return bodies.filter((item) => {
-    if (!item || typeof item !== 'object') return false;
+    // an empty object is a placeholder (e.g. `body: {}` before the first save), not a body
+    if (!item || typeof item !== 'object' || Object.keys(item).length === 0) return false;
     if (item.purpose === 'tagging') return false;
     if (item.purpose === 'describing' && !textBodySeen) {
       textBodySeen = true;

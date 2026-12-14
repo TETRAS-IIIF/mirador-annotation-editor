@@ -212,4 +212,16 @@ describe('bodies the editor does not manage', () => {
     ])).toEqual([extraText, noPurpose]);
     expect(getBodiesNotManagedByEditor(undefined)).toEqual([]);
   });
+
+  it('ignores an empty placeholder body', async () => {
+    const state = baseMultipleBodyState();
+    state.body = {};
+
+    const result = await convertMultipleBodyAnnotationToBeSaved(state, ctx);
+
+    expect(result.body).toEqual([
+      { purpose: 'describing', type: 'TextualBody', value: 'Hello world' },
+    ]);
+    expect(getBodiesNotManagedByEditor([{}, source])).toEqual([source]);
+  });
 });
