@@ -548,8 +548,32 @@ export const convertSingleBodyAnnotationToBeSaved = async (
 };
 
 /**
+ * Bodies of an annotation that the MULTIPLE_BODY_TYPE editor doesn't manage: everything except
+ * its text body (the first `describing` body, see MultipleBodyTemplate.jsx) and the `tagging`
+ * bodies. Other tools may add bodies the editor doesn't show, such as an `assessing` note or
+ * `linking` sources: they must survive an edit.
+ * @param {object|object[]|undefined} body the annotation's current `body`
+ * @returns {object[]} the unmanaged bodies, in their original order
+ */
+export const getBodiesNotManagedByEditor = (body) => {
+  if (!body) return [];
+  const bodies = Array.isArray(body) ? body : [body];
+  let textBodySeen = false;
+  return bodies.filter((item) => {
+    if (!item || typeof item !== 'object') return false;
+    if (item.purpose === 'tagging') return false;
+    if (item.purpose === 'describing' && !textBodySeen) {
+      textBodySeen = true;
+      return false;
+    }
+    return true;
+  });
+};
+
+/**
  * Shared MULTIPLE_BODY_TYPE-specific step: default an empty maeData.textBody.value, then build
- * the saved `body` array from textBody + tags. Used by both
+ * the saved `body` array from textBody + tags, followed by the bodies the editor doesn't
+ * manage (getBodiesNotManagedByEditor), in their original order. Used by both
  * convertMultipleBodyAnnotationToBeSaved (MultipleBodyTemplate.jsx, the real path) and
  * convertAnnotationStateToBeSaved's own MULTIPLE_BODY_TYPE branch below (AnnotationForm.jsx's
  * fallback for an unrecognized templateType) so the two can't silently diverge.
@@ -564,6 +588,7 @@ export const applyMultipleBodyConversion = (state) => {
   ) {
     stateToSave.maeData.textBody.value = getDefaultValue();
   }
+  const preservedBodies = getBodiesNotManagedByEditor(stateToSave.body);
   stateToSave.body = [stateToSave.maeData.textBody];
   stateToSave.body.push(...stateToSave.maeData.tags.map((tag) => ({
     id: tag.value,
@@ -571,6 +596,7 @@ export const applyMultipleBodyConversion = (state) => {
     type: 'TextualBody',
     value: tag.value,
   })));
+  stateToSave.body.push(...preservedBodies);
   return stateToSave;
 };
 
