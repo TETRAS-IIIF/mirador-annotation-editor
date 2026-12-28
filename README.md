@@ -15,12 +15,15 @@ lot of technical and functional modifications (including migration from PaperJS 
 
 ### General functionalities
 
-- Activate a panel with tools to create annotations on IIIF documents (manifests) containing images **[and videos with
-  MAEV](https://github.com/TETRAS-IIIF/mirador-annotation-editor-video)**
-- Spatial and temporal targets for annotations
-- Overlay annotations (geometric forms, free hand drawing, text and images)
+- Activate a panel with tools to create annotations on IIIF documents (manifests) containing images
+- Spatial targets for annotations (rectangle, circle, polygon, free hand drawing)
 - Textual/semantic annotations and tags
 - Annotation metadata (based on Dublin Core)
+
+Our extended version, [MAEV](https://github.com/TETRAS-IIIF/mirador-annotation-editor-video), adds:
+
+- Annotations on videos, with temporal targets
+- Overlay annotations on videos (geometric forms, free hand drawing, text and images)
 - Annotation with another manifest --> network of IIIF documents
 
 <!-- TOC -->
