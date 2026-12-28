@@ -11,6 +11,8 @@ Entries types:
 
 ## [Unreleased]
 
+- FIXED : The drawing area of the annotation editor covers the canvas where Mirador draws it, so shapes keep their position and size when the canvas size differs from the image size (an image with another aspect ratio, several images, or an image painted on a `#xywh` fragment), in book view, and after a pan (https://github.com/TETRAS-IIIF/mirador-annotation-editor/issues/267)
+
 ## [1.5.1]
 
 - FIXED : Saving an annotation edited with the multiple-body editor keeps the bodies the editor doesn't manage (an `assessing` note, `linking` sources, a second text body, ...). They used to be dropped, as `body` was rebuilt from the text body and tags only. The text body and tags come first, then the kept bodies in their original order (https://github.com/TETRAS-IIIF/mmu-agents-backend/issues/43)

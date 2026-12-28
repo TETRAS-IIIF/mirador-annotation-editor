@@ -15,6 +15,9 @@ const playerReferences = {
   getImagePosition: vi.fn().mockReturnValue({ x: 0, y: 10 }),
   getMediaTrueWidth: vi.fn().mockReturnValue(250),
   getMediaType: vi.fn(),
+  getOverlayGeometry: vi.fn().mockReturnValue({
+    height: 100, width: 200, x: 0, y: 10,
+  }),
   getScale: vi.fn(),
   getTargetStrokeWidth: vi.fn().mockReturnValue(2),
   getZoom: vi.fn(),
